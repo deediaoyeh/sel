@@ -280,10 +280,8 @@
   function updateRoleUI() {
     const role = getEffectiveRole();
     const roleTag = document.getElementById('roleTag');
-    const userLabel = document.getElementById('userLabel');
     const teacherTab = document.getElementById('teacherTabBtn');
     const superAdminTab = document.getElementById('superAdminTabBtn');
-    const demoSwitcher = document.getElementById('demoRoleSwitcher');
     const openAuthBtn = document.getElementById('openAuthBtn');
     const headerLogoutBtn = document.getElementById('headerLogoutBtn');
 
@@ -294,19 +292,15 @@
     };
 
     if (sb && currentUser) {
-      demoSwitcher.style.display = 'none';
       openAuthBtn.style.display = 'none';
       headerLogoutBtn.style.display = 'inline-flex';
-      roleTag.textContent = roleMap[role].text;
+      roleTag.style.display = 'inline-block';
+      roleTag.textContent = `${roleMap[role].text}｜${currentUser.display_name}`;
       roleTag.className = `role-tag ${roleMap[role].cls}`;
-      userLabel.textContent = `已登入：${currentUser.display_name}（${currentUser.email}）`;
     } else {
-      demoSwitcher.style.display = 'flex';
       openAuthBtn.style.display = 'inline-flex';
       headerLogoutBtn.style.display = 'none';
-      roleTag.textContent = `${roleMap[role].text}（預覽）`;
-      roleTag.className = `role-tag ${roleMap[role].cls}`;
-      userLabel.textContent = sb ? '尚未登入雲端帳號（請點擊右上角登入）' : '目前為本機預覽模式';
+      roleTag.style.display = 'none';
     }
 
     // 嚴格權限分頁控制
@@ -860,18 +854,6 @@
     renderWall();
     showToast('佈告牆已更新');
   });
-
-  // 預覽視角切換
-  function setDemoRole(r) {
-    demoRole = r;
-    document.getElementById('demoStudentBtn').classList.toggle('active', r === 'student');
-    document.getElementById('demoTeacherBtn').classList.toggle('active', r === 'teacher');
-    document.getElementById('demoAdminBtn').classList.toggle('active', r === 'admin');
-    updateRoleUI();
-  }
-  document.getElementById('demoStudentBtn').addEventListener('click', () => setDemoRole('student'));
-  document.getElementById('demoTeacherBtn').addEventListener('click', () => setDemoRole('teacher'));
-  document.getElementById('demoAdminBtn').addEventListener('click', () => setDemoRole('admin'));
 
   // 登入 / 教師註冊（清晰分頁籤 + 中文提示 + 獨立登出）
   function showAuthAlert(msg, isInfo = false) {

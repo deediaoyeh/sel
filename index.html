@@ -16,31 +16,17 @@
     <div class="brand">
       <div class="brand-icon">🫧</div>
       <div>
-        <h1><span id="siteTitleText">SEL 每天正向小扭蛋</span> <small id="versionBadge" style="font-size:0.72rem;color:#FF7B54;">v1.3.1</small></h1>
+        <h1><span id="siteTitleText">SEL 每天正向小扭蛋</span> <small id="versionBadge" style="font-size:0.72rem;color:#FF7B54;">v1.3.2</small></h1>
         <p id="siteSubtitleText">CASEL 社會情緒學習 × 班級正向能量牆</p>
       </div>
     </div>
     <div class="toolbar">
+      <span class="role-tag student" id="roleTag" style="display:none;"></span>
       <button class="btn-pill active" id="soundToggle" type="button">🔊 音效：開</button>
       <button class="btn-pill primary" id="openAuthBtn" type="button">🔐 登入 / 註冊</button>
       <button class="btn-pill danger" id="headerLogoutBtn" type="button" style="display:none;">🚪 登出</button>
     </div>
   </header>
-
-  <div class="status-bar">
-    <div class="status-banner">
-      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-        <span class="role-tag student" id="roleTag">學生</span>
-        <span id="userLabel">請先登入您的班級帳號</span>
-      </div>
-      <div id="demoRoleSwitcher" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
-        <span style="color:var(--text-muted);font-size:0.78rem;">預覽視角：</span>
-        <button class="btn-pill active" id="demoStudentBtn" type="button" style="padding:4px 10px;font-size:0.76rem;">🎓 學生</button>
-        <button class="btn-pill" id="demoTeacherBtn" type="button" style="padding:4px 10px;font-size:0.76rem;">👩‍🏫 教師</button>
-        <button class="btn-pill" id="demoAdminBtn" type="button" style="padding:4px 10px;font-size:0.76rem;">👑 總管理者</button>
-      </div>
-    </div>
-  </div>
 
   <nav class="nav-tabs">
     <button class="nav-tab active" data-tab="gacha" type="button">🎰 每日扭蛋機</button>
