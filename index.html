@@ -16,7 +16,7 @@
     <div class="brand">
       <div class="brand-icon">🫧</div>
       <div>
-        <h1><span id="siteTitleText">SEL 每天正向小扭蛋</span> <small id="versionBadge" style="font-size:0.72rem;color:#FF7B54;">v1.2.1</small></h1>
+        <h1><span id="siteTitleText">SEL 每天正向小扭蛋</span> <small id="versionBadge" style="font-size:0.72rem;color:#FF7B54;">v1.3.0</small></h1>
         <p id="siteSubtitleText">CASEL 社會情緒學習 × 班級正向能量牆</p>
       </div>
     </div>
@@ -51,6 +51,12 @@
 
   <!-- 分頁 1：扭蛋機 -->
   <section class="view-section active" id="view-gacha">
+    <div class="machine-selector-bar">
+      <span style="font-weight:800;font-size:0.88rem;">🎰 選擇扭蛋機：</span>
+      <div id="machineSelectorList" class="machine-chips"></div>
+    </div>
+    <p id="activeMachineDesc" style="font-size:0.84rem;color:var(--text-muted);margin-bottom:12px;"></p>
+
     <div class="stats-strip">
       <div class="stat-card">
         <div class="stat-emoji">🔥</div>
@@ -156,18 +162,34 @@
     </div>
   </section>
 
-  <!-- 分頁 3：教師管理後台（僅限班級學生與題庫審核，不含全站系統設定） -->
+  <!-- 分頁 3：教師管理後台（僅限班級學生、多組扭蛋機與題庫審核，不含全站系統設定） -->
   <section class="view-section" id="view-teacher">
     <div class="admin-grid">
       <div class="card-panel">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
           <div>
-            <h3>👩‍🏫 本班學生名單與試算表匯入</h3>
-            <p style="font-size:0.84rem;color:var(--text-muted);">僅可管理您所屬班級的學生帳號，支援下載範本後上傳 <code>.xlsx</code> / <code>.csv</code>。</p>
+            <h3>🎰 我的多組扭蛋機管理</h3>
+            <p id="teacherMachinePermNote" style="font-size:0.84rem;color:var(--text-muted);">老師可依課程或主題建立多組不同內容的扭蛋機（如：SEL、單字、班級獎勵）。</p>
           </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn-pill primary" id="openNewMachineBtn" type="button">➕ 建立新扭蛋機</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>機台名稱</th><th>主題說明</th><th>可見範圍</th><th>狀態</th><th>操作</th></tr></thead>
+            <tbody id="machinesTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card-panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <div>
+            <h3>👩‍🏫 本班學生名單與試算表匯入</h3>
+            <p id="teacherStudentPermNote" style="font-size:0.84rem;color:var(--text-muted);">僅可管理您所屬班級的學生帳號，支援下載範本後上傳 <code>.xlsx</code> / <code>.csv</code>。</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;" id="teacherStudentActions">
             <button class="btn-pill" id="downloadStudentTplBtn" type="button">📥 下載學生名單範本 (CSV)</button>
-            <label class="btn-pill primary" style="cursor:pointer;">
+            <label class="btn-pill primary" id="uploadStudentLabel" style="cursor:pointer;">
               📤 上傳學生試算表
               <input type="file" id="studentFileInput" accept=".csv,.xlsx,.xls" style="display:none;" />
             </label>
@@ -184,13 +206,14 @@
       <div class="card-panel">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
           <div>
-            <h3>📦 扭蛋題庫修改、審核與試算表上傳</h3>
-            <p style="font-size:0.84rem;color:var(--text-muted);">可匯出題庫試算表編輯後上傳，並審核各題目的上下架狀態。</p>
+            <h3>📦 扭蛋題庫管理：<span id="adminTargetMachineName" style="color:#FF7B54;">SEL 每天正向小扭蛋</span></h3>
+            <p style="font-size:0.84rem;color:var(--text-muted);">可針對目前選取的扭蛋機匯出/上傳試算表題庫，並進行審核上下架。</p>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button class="btn-pill" id="exportCardsCsvBtn" type="button">📥 匯出題庫試算表 (CSV)</button>
+            <select id="adminMachineSelect" class="btn-pill" style="padding:6px 12px;"></select>
+            <button class="btn-pill" id="exportCardsCsvBtn" type="button">📥 匯出此機台題庫</button>
             <label class="btn-pill primary" style="cursor:pointer;">
-              📤 上傳更新題庫
+              📤 上傳題庫至此機台
               <input type="file" id="cardsFileInput" accept=".csv,.xlsx,.xls" style="display:none;" />
             </label>
             <button class="btn-pill" id="openNewCardBtn" type="button">➕ 新增單筆</button>
@@ -238,7 +261,15 @@
             <input type="checkbox" id="cfgEnableWall" style="width:auto;" />
             <label for="cfgEnableWall" style="margin:0;">啟用全站班級正向佈告牆</label>
           </div>
-          <div style="display:flex;justify-content:flex-end;align-items:center;">
+          <div class="form-group" style="display:flex;align-items:center;gap:8px;">
+            <input type="checkbox" id="cfgAllowTeacherMachines" style="width:auto;" />
+            <label for="cfgAllowTeacherMachines" style="margin:0;">允許教師建立多組自訂扭蛋機</label>
+          </div>
+          <div class="form-group" style="display:flex;align-items:center;gap:8px;">
+            <input type="checkbox" id="cfgAllowTeacherStudents" style="width:auto;" />
+            <label for="cfgAllowTeacherStudents" style="margin:0;">允許教師自行匯入開設學生帳號</label>
+          </div>
+          <div style="display:flex;justify-content:flex-end;align-items:center;grid-column:span 2;">
             <button class="btn-pill primary" type="submit">💾 儲存全站系統設定</button>
           </div>
         </form>
@@ -328,6 +359,40 @@
         <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;">
           <button class="btn-pill" type="button" onclick="closeModal('createUserModal')">取消</button>
           <button class="btn-pill primary" type="submit">建立帳號</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: 新增/編輯扭蛋機 -->
+  <div class="modal-backdrop" id="machineModal">
+    <div class="modal">
+      <h3 style="margin-bottom:12px;">🎰 建立 / 編輯扭蛋機</h3>
+      <form id="machineForm">
+        <input type="hidden" id="editMachineId" />
+        <div class="form-group"><label>扭蛋機名稱</label><input type="text" id="editMachineTitle" required placeholder="例：英文單字能量扭蛋、班級榮譽扭蛋" /></div>
+        <div class="form-group"><label>主題說明</label><input type="text" id="editMachineDesc" placeholder="簡短說明這台扭蛋機的用途" /></div>
+        <div class="form-group">
+          <label>機台外觀主色</label>
+          <select id="editMachineColor">
+            <option value="#FF7B54">🧡 活力暖橘</option>
+            <option value="#3B82F6">💙 沉穩湛藍</option>
+            <option value="#10B981">💚 清新療癒綠</option>
+            <option value="#8B5CF6">💜 夢想星空紫</option>
+            <option value="#EC4899">💗 溫柔櫻花粉</option>
+          </select>
+        </div>
+        <div class="form-group" style="display:flex;align-items:center;gap:8px;">
+          <input type="checkbox" id="editMachinePublic" style="width:auto;" />
+          <label for="editMachinePublic" style="margin:0;">公開給全校師生使用（未勾選則僅限本班使用）</label>
+        </div>
+        <div class="form-group" style="display:flex;align-items:center;gap:8px;">
+          <input type="checkbox" id="editMachineActive" checked style="width:auto;" />
+          <label for="editMachineActive" style="margin:0;">啟用此扭蛋機</label>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;">
+          <button class="btn-pill" type="button" onclick="closeModal('machineModal')">取消</button>
+          <button class="btn-pill primary" type="submit">儲存扭蛋機</button>
         </div>
       </form>
     </div>

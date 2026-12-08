@@ -7,6 +7,8 @@
   let demoRole = 'student'; // 'student' | 'teacher' | 'admin'
   let currentMode = 'daily';
   let selectedCat = 'all';
+  let activeMachineId = 'default_sel';
+  let adminTargetMachineId = 'default_sel';
   let isSpinning = false;
   let activeLog = null;
 
@@ -16,9 +18,21 @@
       site_subtitle: 'CASEL 社會情緒學習 × 班級正向能量牆',
       allow_teacher_signup: true,
       enable_free_mode: true,
-      enable_wall: true
+      enable_wall: true,
+      allow_teacher_create_machines: true,
+      allow_teacher_create_students: true
     },
-    cards: [...window.DEFAULT_SEL_CARDS],
+    machines: [
+      {
+        id: 'default_sel',
+        title: 'SEL 每天正向小扭蛋',
+        description: 'CASEL 五大社會情緒學習核心能力，每天一顆正向能量與 1 分鐘微行動。',
+        theme_color: '#FF7B54',
+        is_public: true,
+        is_active: true
+      }
+    ],
+    cards: window.DEFAULT_SEL_CARDS.map(c => ({ ...c, machine_id: 'default_sel' })),
     logs: [],
     wall: [
       {
@@ -136,6 +150,32 @@
     document.getElementById('cfgAllowTeacherSignup').checked = Boolean(s.allow_teacher_signup);
     document.getElementById('cfgEnableFreeMode').checked = Boolean(s.enable_free_mode);
     document.getElementById('cfgEnableWall').checked = Boolean(s.enable_wall);
+    document.getElementById('cfgAllowTeacherMachines').checked = s.allow_teacher_create_machines !== false;
+    document.getElementById('cfgAllowTeacherStudents').checked = s.allow_teacher_create_students !== false;
+
+    // 教師權限鎖定控制（總管理者本人不受限制）
+    const isAdminOnly = isSuperAdmin();
+    const canCreateMachine = isAdminOnly || s.allow_teacher_create_machines !== false;
+    const canCreateStudent = isAdminOnly || s.allow_teacher_create_students !== false;
+
+    const newMachineBtn = document.getElementById('openNewMachineBtn');
+    if (newMachineBtn) {
+      newMachineBtn.disabled = !canCreateMachine;
+      document.getElementById('teacherMachinePermNote').textContent = canCreateMachine
+        ? '老師可依課程或主題建立多組不同內容的扭蛋機（如：SEL、單字、班級獎勵）。'
+        : '⛔ 目前總管理者尚未開放教師自建新扭蛋機，僅可管理現有機台。';
+    }
+
+    const uploadStuLabel = document.getElementById('uploadStudentLabel');
+    const stuInput = document.getElementById('studentFileInput');
+    if (uploadStuLabel && stuInput) {
+      stuInput.disabled = !canCreateStudent;
+      uploadStuLabel.style.opacity = canCreateStudent ? '1' : '0.5';
+      uploadStuLabel.style.pointerEvents = canCreateStudent ? 'auto' : 'none';
+      document.getElementById('teacherStudentPermNote').textContent = canCreateStudent
+        ? '僅可管理您所屬班級的學生帳號，支援下載範本後上傳 .xlsx / .csv。'
+        : '⛔ 目前總管理者尚未開放教師自行開設學生帳號，請洽總管理者協助。';
+    }
   }
 
   async function initCloud() {
@@ -191,14 +231,16 @@
 
   async function loadCloudData() {
     if (!sb || !currentUser) return;
-    const [cardsRes, logsRes, wallRes] = await Promise.all([
+    const [machinesRes, cardsRes, logsRes, wallRes] = await Promise.all([
+      sb.from('gacha_machines').select('*').order('created_at', { ascending: true }),
       sb.from('gacha_cards').select('*').order('created_at', { ascending: false }),
       sb.from('draw_logs').select('*').eq('user_id', currentUser.id).order('created_at', { ascending: false }),
       sb.from('wall_posts').select('*').order('created_at', { ascending: false }).limit(60)
     ]);
 
-    if (cardsRes.data && cardsRes.data.length > 0) appData.cards = cardsRes.data;
-    if (logsRes.data) appData.logs = logsRes.data;
+    if (machinesRes.data && machinesRes.data.length > 0) appData.machines = machinesRes.data;
+    if (cardsRes.data && cardsRes.data.length > 0) appData.cards = cardsRes.data.map(c => ({ ...c, machine_id: c.machine_id || 'default_sel' }));
+    if (logsRes.data) appData.logs = logsRes.data.map(l => ({ ...l, machine_id: l.machine_id || 'default_sel' }));
     if (wallRes.data) appData.wall = wallRes.data;
 
     if (currentUser.role === 'teacher' && currentUser.class_id) {
@@ -331,19 +373,55 @@
     return streak;
   }
 
+  function getActiveMachine() {
+    return appData.machines.find(m => m.id === activeMachineId && m.is_active) || appData.machines.find(m => m.is_active) || appData.machines[0];
+  }
+
+  function renderMachineSelector() {
+    const list = document.getElementById('machineSelectorList');
+    const activeMachines = appData.machines.filter(m => m.is_active);
+    const current = getActiveMachine();
+    if (current) activeMachineId = current.id;
+
+    list.innerHTML = activeMachines.map(m => {
+      const isAct = m.id === activeMachineId;
+      return `
+        <button type="button" class="machine-chip ${isAct ? 'active' : ''}"
+          style="${isAct ? `background:${m.theme_color || '#FF7B54'};` : ''}"
+          onclick="window.__selectMachine('${m.id}')">
+          🫧 ${escapeHtml(m.title)}
+        </button>
+      `;
+    }).join('');
+
+    if (current) {
+      document.getElementById('activeMachineDesc').textContent = current.description || '';
+      document.documentElement.style.setProperty('--machine-body', current.theme_color || '#FF7B54');
+      document.documentElement.style.setProperty('--machine-dark', current.theme_color || '#E05D38');
+    }
+  }
+
+  window.__selectMachine = (mid) => {
+    activeMachineId = mid;
+    renderMachineSelector();
+    renderDashboard();
+  };
+
   function renderDashboard() {
-    const approvedCards = appData.cards.filter(c => c.status === 'approved');
-    const uniqueCollected = new Set(appData.logs.map(l => l.card_id));
-    const todayDaily = appData.logs.find(l => l.draw_date === getTodayStr() && l.is_daily);
+    renderMachineSelector();
+    const machineCards = appData.cards.filter(c => (c.machine_id || 'default_sel') === activeMachineId && c.status === 'approved');
+    const machineLogs = appData.logs.filter(l => (l.machine_id || 'default_sel') === activeMachineId);
+    const uniqueCollected = new Set(machineLogs.map(l => l.card_id));
+    const todayDaily = machineLogs.find(l => l.draw_date === getTodayStr() && l.is_daily);
 
     document.getElementById('statStreak').textContent = `${calcStreak()} 天`;
-    document.getElementById('statTotal').textContent = `${appData.logs.length} 顆`;
-    document.getElementById('statCollected').textContent = `${uniqueCollected.size} / ${approvedCards.length}`;
+    document.getElementById('statTotal').textContent = `${machineLogs.length} 顆`;
+    document.getElementById('statCollected').textContent = `${uniqueCollected.size} / ${machineCards.length}`;
     document.getElementById('statToday').textContent = todayDaily ? '已領取 ✅' : '尚未抽取';
 
     const spinBtn = document.getElementById('spinBtn');
     if (currentMode === 'daily' && todayDaily) {
-      spinBtn.textContent = '✅ 今日主扭蛋已領取';
+      spinBtn.textContent = '✅ 今日此機台扭蛋已領取';
       spinBtn.disabled = true;
     } else {
       spinBtn.textContent = currentMode === 'daily' ? '🪙 轉出今日正向小扭蛋' : '🎲 自由轉出一顆扭蛋';
@@ -374,19 +452,24 @@
   async function spinGacha() {
     if (isSpinning) return;
     const today = getTodayStr();
-    if (currentMode === 'daily' && appData.logs.some(l => l.draw_date === today && l.is_daily)) {
-      showToast('今日主扭蛋已領取！');
+    const machineLogs = appData.logs.filter(l => (l.machine_id || 'default_sel') === activeMachineId);
+    if (currentMode === 'daily' && machineLogs.some(l => l.draw_date === today && l.is_daily)) {
+      showToast('今日此扭蛋機已領取！可切換其他扭蛋機或自由模式');
       return;
     }
 
-    const pool = appData.cards.filter(c => c.status === 'approved' && (selectedCat === 'all' || c.category === selectedCat));
-    if (!pool.length) { showToast('此向度目前沒有已審核上架的扭蛋'); return; }
+    const pool = appData.cards.filter(c =>
+      (c.machine_id || 'default_sel') === activeMachineId
+      && c.status === 'approved'
+      && (selectedCat === 'all' || c.category === selectedCat)
+    );
+    if (!pool.length) { showToast('此扭蛋機目前沒有已審核上架的題目'); return; }
 
-    const collected = new Set(appData.logs.map(l => l.card_id));
+    const collected = new Set(machineLogs.map(l => l.card_id));
     const uncollected = pool.filter(c => !collected.has(c.id));
     const targetPool = uncollected.length ? uncollected : pool;
     const picked = targetPool[Math.floor(Math.random() * targetPool.length)];
-    const meta = window.SEL_CATEGORIES[picked.category];
+    const meta = window.SEL_CATEGORIES[picked.category] || window.SEL_CATEGORIES.self_awareness;
 
     isSpinning = true;
     const machine = document.getElementById('gachaMachine');
@@ -408,6 +491,7 @@
 
       const newLog = {
         id: `log_${Date.now()}`,
+        machine_id: activeMachineId,
         card_id: picked.id,
         draw_date: today,
         is_daily: currentMode === 'daily',
@@ -419,6 +503,7 @@
         const { data } = await sb.from('draw_logs').insert({
           user_id: currentUser.id,
           class_id: currentUser.class_id || null,
+          machine_id: activeMachineId,
           card_id: picked.id,
           draw_date: today,
           is_daily: newLog.is_daily
@@ -503,8 +588,32 @@
     showToast(nextHidden ? '已遮蔽該則留言' : '已恢復顯示該則留言');
   };
 
-  // 教師後台表格
+  // 教師後台表格（含多組扭蛋機與該機台題庫）
   function renderTeacherTables() {
+    if (!appData.machines.some(m => m.id === adminTargetMachineId) && appData.machines.length) {
+      adminTargetMachineId = appData.machines[0].id;
+    }
+
+    document.getElementById('machinesTableBody').innerHTML = appData.machines.map(m => `
+      <tr>
+        <td><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${m.theme_color};margin-right:6px;"></span><strong>${escapeHtml(m.title)}</strong></td>
+        <td style="max-width:220px;">${escapeHtml(m.description)}</td>
+        <td>${m.is_public ? '🌐 全校公開' : '🏫 僅限本班'}</td>
+        <td><span class="status-pill ${m.is_active ? 'approved' : 'archived'}">${m.is_active ? '啟用中' : '已停用'}</span></td>
+        <td style="white-space:nowrap;">
+          <button class="btn-pill" onclick="window.__selectAdminMachine('${m.id}')" style="padding:3px 9px;font-size:0.75rem;">📦 管理題庫</button>
+          <button class="btn-pill" onclick="window.__editMachine('${m.id}')" style="padding:3px 8px;font-size:0.75rem;">✏️</button>
+        </td>
+      </tr>
+    `).join('');
+
+    const selectEl = document.getElementById('adminMachineSelect');
+    selectEl.innerHTML = appData.machines.map(m =>
+      `<option value="${m.id}" ${m.id === adminTargetMachineId ? 'selected' : ''}>${escapeHtml(m.title)}</option>`
+    ).join('');
+    const targetM = appData.machines.find(m => m.id === adminTargetMachineId);
+    document.getElementById('adminTargetMachineName').textContent = targetM ? targetM.title : 'SEL 每天正向小扭蛋';
+
     document.getElementById('studentTableBody').innerHTML = appData.students.map(s => `
       <tr>
         <td>${escapeHtml(s.seat_number)}</td>
@@ -514,7 +623,8 @@
       </tr>
     `).join('');
 
-    document.getElementById('cardsTableBody').innerHTML = appData.cards.map(c => {
+    const filteredCards = appData.cards.filter(c => (c.machine_id || 'default_sel') === adminTargetMachineId);
+    document.getElementById('cardsTableBody').innerHTML = filteredCards.length ? filteredCards.map(c => {
       const meta = window.SEL_CATEGORIES[c.category] || window.SEL_CATEGORIES.self_awareness;
       return `
         <tr>
@@ -529,8 +639,25 @@
           </td>
         </tr>
       `;
-    }).join('');
+    }).join('') : `<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:16px;">此扭蛋機目前尚無題目，請點擊右上角「上傳題庫至此機台」或「新增單筆」。</td></tr>`;
   }
+
+  window.__selectAdminMachine = (mid) => {
+    adminTargetMachineId = mid;
+    renderTeacherTables();
+  };
+
+  window.__editMachine = (mid) => {
+    const m = appData.machines.find(x => x.id === mid);
+    if (!m) return;
+    document.getElementById('editMachineId').value = m.id;
+    document.getElementById('editMachineTitle').value = m.title;
+    document.getElementById('editMachineDesc').value = m.description;
+    document.getElementById('editMachineColor').value = m.theme_color || '#FF7B54';
+    document.getElementById('editMachinePublic').checked = Boolean(m.is_public);
+    document.getElementById('editMachineActive').checked = m.is_active !== false;
+    document.getElementById('machineModal').classList.add('open');
+  };
 
   // 總管理後台：全站帳號表格
   function renderSuperAdminTable() {
@@ -867,7 +994,9 @@
       site_subtitle: document.getElementById('cfgSiteSubtitle').value.trim(),
       allow_teacher_signup: document.getElementById('cfgAllowTeacherSignup').checked,
       enable_free_mode: document.getElementById('cfgEnableFreeMode').checked,
-      enable_wall: document.getElementById('cfgEnableWall').checked
+      enable_wall: document.getElementById('cfgEnableWall').checked,
+      allow_teacher_create_machines: document.getElementById('cfgAllowTeacherMachines').checked,
+      allow_teacher_create_students: document.getElementById('cfgAllowTeacherStudents').checked
     };
 
     if (sb && currentUser) {
@@ -919,6 +1048,53 @@
     showToast(`已成功開設帳號：${display_name}`);
   });
 
+  // 多組扭蛋機建立／編輯與切換
+  document.getElementById('adminMachineSelect').addEventListener('change', (e) => {
+    adminTargetMachineId = e.target.value;
+    renderTeacherTables();
+  });
+
+  document.getElementById('openNewMachineBtn').addEventListener('click', () => {
+    if (!isSuperAdmin() && appData.siteSettings.allow_teacher_create_machines === false) {
+      showToast('總管理者尚未開放教師建立新扭蛋機');
+      return;
+    }
+    document.getElementById('machineForm').reset();
+    document.getElementById('editMachineId').value = '';
+    document.getElementById('editMachineActive').checked = true;
+    document.getElementById('machineModal').classList.add('open');
+  });
+
+  document.getElementById('machineForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const id = document.getElementById('editMachineId').value || `m_${Date.now()}`;
+    const machineObj = {
+      id,
+      title: document.getElementById('editMachineTitle').value.trim(),
+      description: document.getElementById('editMachineDesc').value.trim(),
+      theme_color: document.getElementById('editMachineColor').value,
+      is_public: document.getElementById('editMachinePublic').checked,
+      is_active: document.getElementById('editMachineActive').checked,
+      teacher_id: currentUser ? currentUser.id : null,
+      class_id: currentUser ? currentUser.class_id : null
+    };
+
+    if (sb && currentUser) {
+      const { error } = await sb.from('gacha_machines').upsert(machineObj);
+      if (error) { showToast(`儲存扭蛋機失敗：${error.message}`); return; }
+    }
+    const idx = appData.machines.findIndex(m => m.id === id);
+    if (idx >= 0) appData.machines[idx] = machineObj;
+    else appData.machines.push(machineObj);
+
+    adminTargetMachineId = id;
+    saveDemoState();
+    window.closeModal('machineModal');
+    renderTeacherTables();
+    renderDashboard();
+    showToast(`扭蛋機「${machineObj.title}」已儲存！🎰`);
+  });
+
   // 教師試算表與題庫操作
   document.getElementById('downloadStudentTplBtn').addEventListener('click', () => {
     downloadCsv('學生帳號匯入範本.csv', ['seat_number', 'display_name', 'email', 'password'], [
@@ -959,7 +1135,8 @@
   });
 
   document.getElementById('exportCardsCsvBtn').addEventListener('click', () => {
-    downloadCsv('SEL扭蛋題庫表.csv', ['id', 'category', 'quote', 'mission', 'question', 'status'], appData.cards);
+    const targetCards = appData.cards.filter(c => (c.machine_id || 'default_sel') === adminTargetMachineId);
+    downloadCsv(`扭蛋題庫_${adminTargetMachineId}.csv`, ['id', 'category', 'quote', 'mission', 'question', 'status'], targetCards);
   });
 
   document.getElementById('cardsFileInput').addEventListener('change', (e) => {
@@ -971,6 +1148,7 @@
         .filter(r => r.quote && r.mission)
         .map((r, i) => ({
           id: String(r.id || `csv_${Date.now()}_${i}`),
+          machine_id: adminTargetMachineId,
           category: validCats.includes(r.category) ? r.category : 'self_awareness',
           quote: String(r.quote).trim(),
           mission: String(r.mission).trim(),
@@ -987,7 +1165,7 @@
       saveDemoState();
       renderTeacherTables();
       renderDashboard();
-      showToast(`已更新 ${formatted.length} 則扭蛋題庫！`);
+      showToast(`已更新 ${formatted.length} 則題庫至目前扭蛋機！`);
       e.target.value = '';
     });
   });
@@ -1001,8 +1179,10 @@
   document.getElementById('cardForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const id = document.getElementById('editCardId').value || `c_${Date.now()}`;
+    const existing = appData.cards.find(c => c.id === id);
     const card = {
       id,
+      machine_id: existing?.machine_id || adminTargetMachineId,
       category: document.getElementById('editCardCat').value,
       quote: document.getElementById('editCardQuote').value.trim(),
       mission: document.getElementById('editCardMission').value.trim(),

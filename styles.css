@@ -413,3 +413,37 @@ th { background: var(--bg-cream); font-weight: 800; }
   color: #1D4ED8;
   border-color: #BFDBFE;
 }
+
+/* Machine Selector Bar */
+.machine-selector-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+.machine-chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.machine-chip {
+  border: 1.5px solid var(--border-soft);
+  background: #FFF;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: var(--text-main);
+  cursor: pointer;
+  font-family: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.18s;
+}
+.machine-chip.active {
+  color: #FFF;
+  border-color: transparent;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+}
