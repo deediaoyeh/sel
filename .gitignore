@@ -1,0 +1,9 @@
+# 環境與機密檔案（嚴禁將 service_role_key 上傳至 GitHub）
+.env
+.env.local
+
+# 系統與備份檔案
+.DS_Store
+backups/
+*.zip
+node_modules/

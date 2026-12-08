@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SEL 每天正向小扭蛋｜雲端班級互動版</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">🫧</div>
+      <div>
+        <h1>SEL 每天正向小扭蛋 <small id="versionBadge" style="font-size:0.72rem;color:#FF7B54;">v1.0.0</small></h1>
+        <p>CASEL 社會情緒學習 × 班級正向能量牆</p>
+      </div>
+    </div>
+    <div class="toolbar">
+      <button class="btn-pill active" id="soundToggle" type="button">🔊 音效：開</button>
+      <button class="btn-pill" id="openSettingsBtn" type="button">⚙️ Supabase 連線</button>
+      <button class="btn-pill primary" id="openAuthBtn" type="button">🔐 登入 / 切換身分</button>
+    </div>
+  </header>
+
+  <div class="status-bar">
+    <div class="status-banner">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <span class="role-tag student" id="roleTag">學生體驗模式</span>
+        <span id="userLabel">未連線 Supabase（使用本機體驗資料庫）</span>
+      </div>
+      <div id="demoRoleSwitcher" style="display:flex;gap:6px;align-items:center;">
+        <span style="color:var(--text-muted);font-size:0.78rem;">體驗視角：</span>
+        <button class="btn-pill active" id="demoStudentBtn" type="button" style="padding:4px 10px;font-size:0.76rem;">🎓 學生</button>
+        <button class="btn-pill" id="demoTeacherBtn" type="button" style="padding:4px 10px;font-size:0.76rem;">👩‍🏫 教師</button>
+      </div>
+    </div>
+  </div>
+
+  <nav class="nav-tabs">
+    <button class="nav-tab active" data-tab="gacha" type="button">🎰 每日扭蛋機</button>
+    <button class="nav-tab" data-tab="wall" type="button">📌 班級正向佈告牆</button>
+    <button class="nav-tab" data-tab="admin" id="adminTabBtn" type="button" style="display:none;">🛠️ 教師管理後台</button>
+  </nav>
+
+  <!-- 分頁 1：扭蛋機 -->
+  <section class="view-section active" id="view-gacha">
+    <div class="stats-strip">
+      <div class="stat-card">
+        <div class="stat-emoji">🔥</div>
+        <div><div class="stat-val" id="statStreak">0 天</div><div class="stat-label">連續扭蛋天數</div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-emoji">🎯</div>
+        <div><div class="stat-val" id="statTotal">0 顆</div><div class="stat-label">累積獲得扭蛋</div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-emoji">📚</div>
+        <div><div class="stat-val" id="statCollected">0 / 30</div><div class="stat-label">圖鑑解鎖進度</div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-emoji">✨</div>
+        <div><div class="stat-val" id="statToday">尚未抽取</div><div class="stat-label">今日主扭蛋狀態</div></div>
+      </div>
+    </div>
+
+    <div class="gacha-grid">
+      <div class="card-panel machine-panel">
+        <div class="mode-switch">
+          <button class="mode-btn active" data-mode="daily" type="button">📅 每日一蛋</button>
+          <button class="mode-btn" data-mode="free" type="button">🎲 自由無限抽</button>
+        </div>
+
+        <div class="gacha-machine" id="gachaMachine">
+          <div class="machine-dome">
+            <div class="dome-shine"></div>
+            <div class="dome-balls" id="domeBalls"></div>
+          </div>
+          <div class="machine-neck"></div>
+          <div class="machine-base">
+            <div class="dial-area">
+              <div class="dial-knob" id="dialKnob" title="點擊轉動扭蛋機"><div class="dial-bar"></div></div>
+              <div class="chute-door"><div class="dropped-capsule" id="droppedCapsule"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <button class="spin-btn" id="spinBtn" type="button">🪙 轉出今日正向小扭蛋</button>
+
+        <div class="filter-row" id="categoryFilter">
+          <button class="cat-chip active" data-cat="all" type="button">全部向度</button>
+          <button class="cat-chip" data-cat="self_awareness" type="button">💛 自我覺察</button>
+          <button class="cat-chip" data-cat="self_management" type="button">💙 自我管理</button>
+          <button class="cat-chip" data-cat="social_awareness" type="button">💗 社會覺察</button>
+          <button class="cat-chip" data-cat="relationship" type="button">💚 人際關係</button>
+          <button class="cat-chip" data-cat="decision" type="button">💜 負責任決定</button>
+        </div>
+      </div>
+
+      <div class="card-panel result-card">
+        <div class="result-empty" id="emptyState">
+          <div class="big-emoji">🎁</div>
+          <h2>準備好領取今天的心理維他命了嗎？</h2>
+          <p style="color:var(--text-muted);font-size:0.9rem;">點擊左側「轉出今日正向小扭蛋」或轉動白色旋鈕，看看今天會抽到哪一顆 SEL 能量扭蛋！</p>
+        </div>
+
+        <div id="activeCardView" style="display:none;">
+          <div>
+            <div class="card-badge-row">
+              <span class="sel-badge" id="cardBadge">自我覺察</span>
+              <span style="font-size:0.82rem;color:var(--text-muted);" id="cardDate"></span>
+            </div>
+            <div class="quote-box" id="cardQuote"></div>
+            <div class="action-blocks">
+              <div class="mini-panel"><h4>⚡ 今日 1 分鐘微行動</h4><p id="cardMission"></p></div>
+              <div class="mini-panel"><h4>🪞 靜心小提問</h4><p id="cardQuestion"></p></div>
+            </div>
+          </div>
+
+          <div class="checkin-box">
+            <div class="mood-row">
+              <span style="font-size:0.84rem;font-weight:700;color:var(--text-muted);">此刻心情：</span>
+              <button class="mood-btn" data-mood="☀️ 充滿能量" type="button">☀️ 充滿能量</button>
+              <button class="mood-btn" data-mood="🌤️ 平靜安心" type="button">🌤️ 平靜安心</button>
+              <button class="mood-btn" data-mood="☁️ 有點疲憊" type="button">☁️ 有點疲憊</button>
+              <button class="mood-btn" data-mood="🌧️ 需要抱抱" type="button">🌧️ 需要抱抱</button>
+            </div>
+            <div class="note-row">
+              <input class="note-input" id="reflectionInput" type="text" maxlength="140" placeholder="寫下行動感想或給自己的鼓勵…" />
+              <button class="btn-pill" id="saveNoteBtn" type="button">💾 儲存紀錄</button>
+              <button class="btn-pill primary" id="postToWallBtn" type="button">📌 貼上班級佈告牆</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 分頁 2：班級正向佈告牆 -->
+  <section class="view-section" id="view-wall">
+    <div class="card-panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:16px;">
+        <div>
+          <h2 style="font-size:1.2rem;">📌 班級正向能量佈告牆</h2>
+          <p style="font-size:0.84rem;color:var(--text-muted);">分享自己的每日微行動，也給同學按個 ❤️ 加油打氣！（教師可直接遮蔽不當留言）</p>
+        </div>
+        <button class="btn-pill" id="refreshWallBtn" type="button">🔄 重新整理</button>
+      </div>
+      <div class="wall-grid" id="wallGrid"></div>
+    </div>
+  </section>
+
+  <!-- 分頁 3：教師管理後台 -->
+  <section class="view-section" id="view-admin">
+    <div class="admin-grid">
+      <!-- 1. 學生帳號試算表批次匯入 -->
+      <div class="card-panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <div>
+            <h3>👩‍🏫 學生帳號管理與試算表匯入</h3>
+            <p style="font-size:0.84rem;color:var(--text-muted);">下載範本填寫後，支援直接上傳 <code>.xlsx</code> / <code>.csv</code> 批次開設學生帳號。</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn-pill" id="downloadStudentTplBtn" type="button">📥 下載學生名單範本 (CSV)</button>
+            <label class="btn-pill primary" style="cursor:pointer;">
+              📤 上傳學生試算表
+              <input type="file" id="studentFileInput" accept=".csv,.xlsx,.xls" style="display:none;" />
+            </label>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>座號</th><th>姓名</th><th>登入帳號 (Email)</th><th>狀態</th></tr></thead>
+            <tbody id="studentTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 2. 扭蛋內容審核與試算表批次更新 -->
+      <div class="card-panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <div>
+            <h3>📦 扭蛋題庫修改、審核與試算表上傳</h3>
+            <p style="font-size:0.84rem;color:var(--text-muted);">可匯出題庫用 Excel/Google 試算表編輯後再上傳覆寫或新增，並進行上下架審核。</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn-pill" id="exportCardsCsvBtn" type="button">📥 匯出題庫試算表 (CSV)</button>
+            <label class="btn-pill primary" style="cursor:pointer;">
+              📤 上傳更新題庫
+              <input type="file" id="cardsFileInput" accept=".csv,.xlsx,.xls" style="display:none;" />
+            </label>
+            <button class="btn-pill" id="openNewCardBtn" type="button">➕ 新增單筆</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>ID</th><th>向度</th><th>正向金句</th><th>微行動</th><th>審核狀態</th><th>操作</th></tr></thead>
+            <tbody id="cardsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Modal: Supabase 連線設定 -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal">
+      <h3 style="margin-bottom:10px;">⚙️ Supabase 雲端連線設定</h3>
+      <p style="font-size:0.84rem;color:var(--text-muted);margin-bottom:14px;">填入您 Supabase 專案的 Project URL 與 Anon Key（只會儲存在您的瀏覽器或 <code>config.js</code>）。留空則使用本機體驗模式。</p>
+      <form id="settingsForm">
+        <div class="form-group">
+          <label>Supabase Project URL</label>
+          <input type="url" id="sbUrlInput" placeholder="https://xxxx.supabase.co" />
+        </div>
+        <div class="form-group">
+          <label>Supabase Anon Public Key</label>
+          <input type="text" id="sbKeyInput" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..." />
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;">
+          <button class="btn-pill" type="button" onclick="closeModal('settingsModal')">取消</button>
+          <button class="btn-pill primary" type="submit">儲存並重新連線</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: 登入 / 教師註冊 -->
+  <div class="modal-backdrop" id="authModal">
+    <div class="modal">
+      <h3 style="margin-bottom:10px;">🔐 師生帳號登入 / 開設教師帳號</h3>
+      <form id="authForm">
+        <div class="form-group">
+          <label>動作類型</label>
+          <select id="authModeSelect">
+            <option value="login">登入現有帳號（老師或學生）</option>
+            <option value="teacher_signup">開設新教師帳號（含建立班級）</option>
+          </select>
+        </div>
+        <div class="form-group" id="teacherExtraFields" style="display:none;">
+          <label>教師姓名</label>
+          <input type="text" id="authName" placeholder="例：王老師" />
+          <label style="margin-top:8px;">班級名稱</label>
+          <input type="text" id="authClassName" placeholder="例：五年甲班" />
+        </div>
+        <div class="form-group">
+          <label>電子郵件 (Email)</label>
+          <input type="email" id="authEmail" required placeholder="teacher@school.edu.tw" />
+        </div>
+        <div class="form-group">
+          <label>密碼（至少 6 碼）</label>
+          <input type="password" id="authPassword" required minlength="6" />
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;gap:8px;">
+          <button class="btn-pill danger" id="logoutBtn" type="button" style="display:none;">登出帳號</button>
+          <div style="display:flex;gap:8px;margin-left:auto;">
+            <button class="btn-pill" type="button" onclick="closeModal('authModal')">取消</button>
+            <button class="btn-pill primary" type="submit">送出</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: 新增/編輯單筆扭蛋 -->
+  <div class="modal-backdrop" id="cardModal">
+    <div class="modal">
+      <h3 style="margin-bottom:12px;">➕ 新增 / 編輯 SEL 扭蛋</h3>
+      <form id="cardForm">
+        <input type="hidden" id="editCardId" />
+        <div class="form-group">
+          <label>SEL 核心向度</label>
+          <select id="editCardCat">
+            <option value="self_awareness">💛 自我覺察</option>
+            <option value="self_management">💙 自我管理</option>
+            <option value="social_awareness">💗 社會覺察</option>
+            <option value="relationship">💚 人際關係</option>
+            <option value="decision">💜 負責任決定</option>
+          </select>
+        </div>
+        <div class="form-group"><label>正向金句</label><input type="text" id="editCardQuote" required /></div>
+        <div class="form-group"><label>1 分鐘微行動</label><input type="text" id="editCardMission" required /></div>
+        <div class="form-group"><label>靜心小提問</label><input type="text" id="editCardQuestion" required /></div>
+        <div class="form-group">
+          <label>審核狀態</label>
+          <select id="editCardStatus">
+            <option value="approved">✅ 已審核上架 (approved)</option>
+            <option value="pending">⏳ 待審核 (pending)</option>
+            <option value="archived">📦 封存下架 (archived)</option>
+          </select>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;">
+          <button class="btn-pill" type="button" onclick="closeModal('cardModal')">取消</button>
+          <button class="btn-pill primary" type="submit">儲存題目</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="./config.example.js"></script>
+  <script src="./config.js" onerror="/* optional */"></script>
+  <script src="./js/data.js"></script>
+  <script src="./js/audio.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
