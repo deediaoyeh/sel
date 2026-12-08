@@ -64,6 +64,8 @@ def update_index_badge(new_ver: str) -> None:
         rf"\g<1>{new_ver}\g<2>",
         text,
     )
+    ver_num = new_ver.lstrip("v")
+    updated = re.sub(r'\?v=[\d.]+', f'?v={ver_num}', updated)
     INDEX_FILE.write_text(updated, encoding="utf-8")
 
 
