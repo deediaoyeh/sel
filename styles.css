@@ -447,3 +447,28 @@ th { background: var(--bg-cream); font-weight: 800; }
   border-color: transparent;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
 }
+
+/* Role Picker in Login Modal */
+.role-pick-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.role-pick-btn {
+  border: 1.5px solid var(--border-soft);
+  background: var(--bg-cream);
+  padding: 9px 6px;
+  border-radius: 12px;
+  font-weight: 800;
+  font-size: 0.84rem;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.15s;
+}
+.role-pick-btn.active {
+  background: var(--text-main);
+  color: #FFF;
+  border-color: var(--text-main);
+  box-shadow: 0 4px 10px rgba(45, 49, 66, 0.16);
+}

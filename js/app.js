@@ -895,17 +895,47 @@
     return m;
   }
 
+  async function loadClassesForLogin() {
+    const sel = document.getElementById('loginClassSelect');
+    if (!sel) return;
+    if (sb) {
+      const { data } = await sb.from('classes').select('id, name').order('name');
+      if (data && data.length > 0) {
+        sel.innerHTML = `<option value="">-- 請選擇班級 --</option>` +
+          data.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
+        return;
+      }
+      sel.innerHTML = `<option value="">（目前尚無已建立班級）</option>`;
+    } else {
+      sel.innerHTML = `<option value="demo_5a">五年甲班（體驗班級）</option>`;
+    }
+  }
+
+  function setLoginRole(role) {
+    document.getElementById('loginRoleValue').value = role;
+    document.querySelectorAll('.role-pick-btn').forEach(b => b.classList.toggle('active', b.dataset.loginRole === role));
+    const isStudent = role === 'student';
+    const isLoginMode = document.getElementById('authModeValue').value === 'login';
+    document.getElementById('loginClassGroup').style.display = (isLoginMode && isStudent) ? 'block' : 'none';
+  }
+
+  document.querySelectorAll('.role-pick-btn').forEach(b => {
+    b.addEventListener('click', () => setLoginRole(b.dataset.loginRole));
+  });
+
   function setAuthMode(mode) {
     document.getElementById('authModeValue').value = mode;
     document.querySelectorAll('.auth-tab').forEach(t => t.classList.toggle('active', t.dataset.authMode === mode));
     const isSignup = mode === 'teacher_signup';
+    document.getElementById('loginRoleGroup').style.display = isSignup ? 'none' : 'block';
     document.getElementById('teacherExtraFields').style.display = isSignup ? 'block' : 'none';
     document.getElementById('authModalTitle').textContent = isSignup ? '👩‍🏫 教師註冊開班' : '🔐 帳號登入';
     document.getElementById('authModeDesc').textContent = isSignup
       ? '建立您的教師帳號並自動開設專屬班級。'
-      : '總管理者、教師與學生皆可由此登入。';
+      : '請先選擇您的身分（學生需同時選擇班級）。';
     document.getElementById('authSubmitBtn').textContent = isSignup ? '註冊並建立班級' : '立即登入';
     document.getElementById('authPassword').setAttribute('autocomplete', isSignup ? 'new-password' : 'current-password');
+    setLoginRole(document.getElementById('loginRoleValue').value || 'student');
     showAuthAlert('');
   }
 
@@ -913,9 +943,10 @@
     btn.addEventListener('click', () => setAuthMode(btn.dataset.authMode));
   });
 
-  document.getElementById('openAuthBtn').addEventListener('click', () => {
+  document.getElementById('openAuthBtn').addEventListener('click', async () => {
     setAuthMode('login');
     document.getElementById('authModal').classList.add('open');
+    await loadClassesForLogin();
   });
 
   document.getElementById('authForm').addEventListener('submit', async (e) => {
@@ -923,18 +954,54 @@
     if (!sb) { showAuthAlert('目前為本機預覽模式，無法連線雲端帳號'); return; }
     const submitBtn = document.getElementById('authSubmitBtn');
     const mode = document.getElementById('authModeValue').value;
+    const expectedRole = document.getElementById('loginRoleValue').value;
+    const selectedClassId = document.getElementById('loginClassSelect').value;
     const email = document.getElementById('authEmail').value.trim();
     const password = document.getElementById('authPassword').value;
 
     showAuthAlert('');
+    if (mode === 'login' && expectedRole === 'student') {
+      const hasClassOptions = document.getElementById('loginClassSelect').options.length > 1;
+      if (hasClassOptions && !selectedClassId) {
+        showAuthAlert('請先選擇您所屬的班級！');
+        return;
+      }
+    }
+
     submitBtn.disabled = true;
     const origText = submitBtn.textContent;
     submitBtn.textContent = '處理中…';
 
     try {
       if (mode === 'login') {
-        const { error } = await sb.auth.signInWithPassword({ email, password });
-        if (error) { showAuthAlert(translateAuthError(error.message)); return; }
+        const { data: signData, error } = await sb.auth.signInWithPassword({ email, password });
+        if (error || !signData.user) { showAuthAlert(translateAuthError(error?.message)); return; }
+
+        const { data: prof } = await sb.from('profiles').select('role, class_id, is_active').eq('id', signData.user.id).single();
+        if (prof) {
+          if (prof.is_active === false) {
+            await sb.auth.signOut();
+            showAuthAlert('此帳號已被總管理者停用，請洽系統管理員。');
+            return;
+          }
+          if (prof.role !== expectedRole) {
+            await sb.auth.signOut();
+            const roleNames = { admin: '總管理者', teacher: '教師', student: '學生' };
+            showAuthAlert(`身分不符：此帳號為「${roleNames[prof.role] || prof.role}」，請重新選擇正確身分登入。`);
+            return;
+          }
+          if (expectedRole === 'student' && selectedClassId) {
+            if (prof.class_id && prof.class_id !== selectedClassId) {
+              await sb.auth.signOut();
+              showAuthAlert('您選擇的班級與此學生帳號不符，請重新確認班級。');
+              return;
+            }
+            if (!prof.class_id) {
+              await sb.from('profiles').update({ class_id: selectedClassId }).eq('id', signData.user.id);
+            }
+          }
+        }
+
         window.closeModal('authModal');
         e.target.reset();
         await syncAuthSession();

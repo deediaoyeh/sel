@@ -16,7 +16,7 @@
     <div class="brand">
       <div class="brand-icon">🫧</div>
       <div>
-        <h1><span id="siteTitleText">SEL 每天正向小扭蛋</span> <small id="versionBadge" style="font-size:0.72rem;color:#FF7B54;">v1.3.0</small></h1>
+        <h1><span id="siteTitleText">SEL 每天正向小扭蛋</span> <small id="versionBadge" style="font-size:0.72rem;color:#FF7B54;">v1.3.1</small></h1>
         <p id="siteSubtitleText">CASEL 社會情緒學習 × 班級正向能量牆</p>
       </div>
     </div>
@@ -317,6 +317,24 @@
 
       <form id="authForm">
         <input type="hidden" id="authModeValue" value="login" />
+        <input type="hidden" id="loginRoleValue" value="student" />
+
+        <div class="form-group" id="loginRoleGroup">
+          <label>請先選擇您的身分</label>
+          <div class="role-pick-grid">
+            <button class="role-pick-btn active" data-login-role="student" type="button">🎓 學生</button>
+            <button class="role-pick-btn" data-login-role="teacher" type="button">👩‍🏫 教師</button>
+            <button class="role-pick-btn" data-login-role="admin" type="button">👑 總管理者</button>
+          </div>
+        </div>
+
+        <div class="form-group" id="loginClassGroup">
+          <label>選擇班級</label>
+          <select id="loginClassSelect">
+            <option value="">載入班級中…</option>
+          </select>
+        </div>
+
         <div class="form-group" id="teacherExtraFields" style="display:none;">
           <label>教師姓名</label>
           <input type="text" id="authName" placeholder="例：王老師" />
