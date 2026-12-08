@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=1.3.4" />
+  <link rel="stylesheet" href="./styles.css?v=1.4.0" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
@@ -16,8 +16,8 @@
     <div class="brand">
       <div class="brand-icon">🫧</div>
       <div>
-        <h1><span id="siteTitleText">SEL 每天正向小扭蛋</span> <small id="versionBadge" style="font-size:0.72rem;color:#FF7B54;">v1.3.4</small></h1>
-        <p id="siteSubtitleText">CASEL 社會情緒學習 × 班級正向能量牆</p>
+        <h1><span>SEL 每天正向小扭蛋</span> <small id="versionBadge" style="font-size:0.72rem;color:#FF7B54;">v1.4.0</small></h1>
+        <p>CASEL 社會情緒學習 × 班級互動佈告欄</p>
       </div>
     </div>
     <div class="toolbar">
@@ -30,7 +30,7 @@
 
   <nav class="nav-tabs">
     <button class="nav-tab active" data-tab="gacha" type="button">🎰 每日扭蛋機</button>
-    <button class="nav-tab" data-tab="wall" id="wallTabBtn" type="button">📌 班級正向佈告牆</button>
+    <button class="nav-tab" data-tab="wall" id="wallTabBtn" type="button">📌 班級互動佈告欄</button>
     <button class="nav-tab" data-tab="teacher" id="teacherTabBtn" type="button" style="display:none;">🛠️ 教師管理後台</button>
     <button class="nav-tab" data-tab="superadmin" id="superAdminTabBtn" type="button" style="display:none;">👑 總管理後台</button>
   </nav>
@@ -126,7 +126,7 @@
             <div class="note-row">
               <input class="note-input" id="reflectionInput" type="text" maxlength="140" placeholder="寫下行動感想或給自己的鼓勵…" />
               <button class="btn-pill" id="saveNoteBtn" type="button">💾 儲存紀錄</button>
-              <button class="btn-pill primary" id="postToWallBtn" type="button">📌 貼上班級佈告牆</button>
+              <button class="btn-pill primary" id="postToWallBtn" type="button">📌 貼上班級互動佈告欄</button>
             </div>
           </div>
         </div>
@@ -134,13 +134,13 @@
     </div>
   </section>
 
-  <!-- 分頁 2：班級正向佈告牆 -->
+  <!-- 分頁 2：班級互動佈告欄 -->
   <section class="view-section" id="view-wall">
     <div class="card-panel">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:16px;">
         <div>
-          <h2 style="font-size:1.2rem;">📌 班級正向能量佈告牆</h2>
-          <p style="font-size:0.84rem;color:var(--text-muted);">分享自己的每日微行動，也給同學按個 ❤️ 加油打氣！</p>
+          <h2 style="font-size:1.2rem;">📌 班級互動佈告欄</h2>
+          <p style="font-size:0.84rem;color:var(--text-muted);">分享自己的每日微行動，也給同學按個 ❤️ 加油打氣！（每人每張小卡限按 1 個讚）</p>
         </div>
         <button class="btn-pill" id="refreshWallBtn" type="button">🔄 重新整理</button>
       </div>
@@ -227,14 +227,6 @@
           </div>
         </div>
         <form id="siteSettingsForm" style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
-          <div class="form-group">
-            <label>網站主標題</label>
-            <input type="text" id="cfgSiteTitle" required />
-          </div>
-          <div class="form-group">
-            <label>網站副標題</label>
-            <input type="text" id="cfgSiteSubtitle" required />
-          </div>
           <div class="form-group" style="display:flex;align-items:center;gap:8px;">
             <input type="checkbox" id="cfgAllowTeacherSignup" style="width:auto;" />
             <label for="cfgAllowTeacherSignup" style="margin:0;">開放前台自行註冊教師帳號</label>
@@ -245,7 +237,7 @@
           </div>
           <div class="form-group" style="display:flex;align-items:center;gap:8px;">
             <input type="checkbox" id="cfgEnableWall" style="width:auto;" />
-            <label for="cfgEnableWall" style="margin:0;">啟用全站班級正向佈告牆</label>
+            <label for="cfgEnableWall" style="margin:0;">啟用全站班級互動佈告欄</label>
           </div>
           <div class="form-group" style="display:flex;align-items:center;gap:8px;">
             <input type="checkbox" id="cfgAllowTeacherMachines" style="width:auto;" />
@@ -439,10 +431,10 @@
 
   <div class="toast" id="toast"></div>
 
-  <script src="./config.example.js?v=1.3.4"></script>
-  <script src="./config.js?v=1.3.4" onerror="/* optional */"></script>
-  <script src="./js/data.js?v=1.3.4"></script>
-  <script src="./js/audio.js?v=1.3.4"></script>
-  <script src="./js/app.js?v=1.3.4"></script>
+  <script src="./config.example.js?v=1.4.0"></script>
+  <script src="./config.js?v=1.4.0" onerror="/* optional */"></script>
+  <script src="./js/data.js?v=1.4.0"></script>
+  <script src="./js/audio.js?v=1.4.0"></script>
+  <script src="./js/app.js?v=1.4.0"></script>
 </body>
 </html>

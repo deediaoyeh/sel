@@ -11,6 +11,7 @@
   let adminTargetMachineId = 'default_sel';
   let isSpinning = false;
   let activeLog = null;
+  let myLikedPostIds = new Set();
 
   let appData = {
     siteSettings: {
@@ -120,9 +121,7 @@
 
   function applySiteSettings() {
     const s = appData.siteSettings;
-    document.getElementById('siteTitleText').textContent = s.site_title;
-    document.getElementById('siteSubtitleText').textContent = s.site_subtitle;
-    document.title = s.site_title;
+    // 主副標題固定以此版本為主，不隨設定更動
 
     // 自由模式開關
     document.getElementById('freeModeBtn').style.display = s.enable_free_mode ? 'inline-block' : 'none';
@@ -131,7 +130,7 @@
       document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === 'daily'));
     }
 
-    // 佈告牆開關
+    // 佈告欄開關
     document.getElementById('wallTabBtn').style.display = s.enable_wall ? 'inline-block' : 'none';
     if (!s.enable_wall && document.getElementById('view-wall').classList.contains('active')) {
       switchTab('gacha');
@@ -145,8 +144,6 @@
     }
 
     // 同步總管理後台表單數值
-    document.getElementById('cfgSiteTitle').value = s.site_title;
-    document.getElementById('cfgSiteSubtitle').value = s.site_subtitle;
     document.getElementById('cfgAllowTeacherSignup').checked = Boolean(s.allow_teacher_signup);
     document.getElementById('cfgEnableFreeMode').checked = Boolean(s.enable_free_mode);
     document.getElementById('cfgEnableWall').checked = Boolean(s.enable_wall);
@@ -237,17 +234,19 @@
 
   async function loadCloudData() {
     if (!sb || !currentUser) return;
-    const [machinesRes, cardsRes, logsRes, wallRes] = await Promise.all([
+    const [machinesRes, cardsRes, logsRes, wallRes, reactRes] = await Promise.all([
       sb.from('gacha_machines').select('*').order('created_at', { ascending: true }),
       sb.from('gacha_cards').select('*').order('created_at', { ascending: false }),
       sb.from('draw_logs').select('*').eq('user_id', currentUser.id).order('created_at', { ascending: false }),
-      sb.from('wall_posts').select('*').order('created_at', { ascending: false }).limit(60)
+      sb.from('wall_posts').select('*').order('created_at', { ascending: false }).limit(60),
+      sb.from('wall_reactions').select('post_id').eq('user_id', currentUser.id)
     ]);
 
     if (machinesRes.data && machinesRes.data.length > 0) appData.machines = machinesRes.data;
     if (cardsRes.data && cardsRes.data.length > 0) appData.cards = cardsRes.data.map(c => ({ ...c, machine_id: c.machine_id || 'default_sel' }));
     if (logsRes.data) appData.logs = logsRes.data.map(l => ({ ...l, machine_id: l.machine_id || 'default_sel' }));
     if (wallRes.data) appData.wall = wallRes.data;
+    myLikedPostIds = new Set((reactRes.data || []).map(r => r.post_id));
 
     if (currentUser.role === 'teacher' && currentUser.class_id) {
       const { data: stu } = await sb
@@ -519,9 +518,21 @@
     }, 680);
   }
 
-  // 佈告牆
+  // 班級互動佈告欄（未登入無法使用與按讚；每人每張小卡限按 1 讚）
   function renderWall() {
     const grid = document.getElementById('wallGrid');
+    if (!currentUser) {
+      grid.innerHTML = `
+        <div style="grid-column:1/-1;text-align:center;padding:36px 20px;">
+          <div style="font-size:2.4rem;margin-bottom:8px;">🔒</div>
+          <h3 style="margin-bottom:6px;">請先登入班級帳號</h3>
+          <p style="color:var(--text-muted);font-size:0.88rem;margin-bottom:14px;">登入後即可查看同學的每日分享，並為大家按讚鼓勵！</p>
+          <button class="btn-pill primary" type="button" onclick="document.getElementById('openAuthBtn').click()">🔐 立即登入</button>
+        </div>
+      `;
+      return;
+    }
+
     const canModerate = isTeacherOrAdmin();
     const visiblePosts = appData.wall.filter(p => !p.is_hidden || canModerate);
 
@@ -532,6 +543,7 @@
 
     grid.innerHTML = visiblePosts.map(p => {
       const meta = window.SEL_CATEGORIES[p.card_category] || window.SEL_CATEGORIES.self_awareness;
+      const liked = myLikedPostIds.has(p.id);
       return `
         <div class="wall-note ${p.is_hidden ? 'is-hidden' : ''}">
           <div>
@@ -547,7 +559,9 @@
           <div class="wall-footer">
             <span>✍️ ${escapeHtml(p.author_name)}</span>
             <div style="display:flex;gap:6px;align-items:center;">
-              <button class="btn-pill" onclick="window.__likeWall('${p.id}')" style="padding:3px 10px;font-size:0.78rem;">❤️ ${p.likes_count || 0}</button>
+              <button class="btn-pill ${liked ? 'active' : ''}" onclick="window.__likeWall('${p.id}')" style="padding:3px 10px;font-size:0.78rem;">
+                ${liked ? '❤️ 已讚' : '🤍'} ${p.likes_count || 0}
+              </button>
               ${canModerate ? `
                 <button class="btn-pill ${p.is_hidden ? '' : 'danger'}" onclick="window.__toggleHideWall('${p.id}')" style="padding:3px 10px;font-size:0.76rem;">
                   ${p.is_hidden ? '👁️ 解除遮蔽' : '🛡️ 遮蔽'}
@@ -561,14 +575,25 @@
   }
 
   window.__likeWall = async (postId) => {
+    if (!currentUser) {
+      showToast('請先登入班級帳號後才能按讚！');
+      return;
+    }
+    if (myLikedPostIds.has(postId)) {
+      showToast('每張小卡每人只能按 1 個讚喔 ❤️');
+      return;
+    }
     window.SELAudio.playLike();
     const post = appData.wall.find(p => p.id === postId);
     if (!post) return;
-    if (sb && currentUser) {
-      const { data } = await sb.rpc('toggle_wall_like', { target_post_id: postId });
+    if (sb) {
+      const { data, error } = await sb.rpc('toggle_wall_like', { target_post_id: postId });
+      if (error) { showToast(`按讚失敗：${error.message}`); return; }
       if (typeof data === 'number') post.likes_count = data;
+      myLikedPostIds.add(postId);
     } else {
       post.likes_count = (post.likes_count || 0) + 1;
+      myLikedPostIds.add(postId);
       saveDemoState();
     }
     renderWall();
@@ -706,11 +731,9 @@
     if (!confirm(`確定要永久刪除「${u.display_name}」的帳號嗎？此動作無法復原。`)) return;
 
     if (sb && currentUser) {
-      const { data, error } = await sb.functions.invoke('admin-manage-users', {
-        body: { action: 'delete_user', target_user_id: uid }
-      });
-      if (error || data?.error) {
-        showToast(`刪除失敗（需部署 admin-manage-users 函式）：${error?.message || data?.error}`);
+      const { error } = await sb.rpc('admin_delete_user', { target_user_id: uid });
+      if (error) {
+        showToast(`刪除失敗：${error.message}`);
         return;
       }
     }
@@ -819,13 +842,17 @@
   });
 
   document.getElementById('postToWallBtn').addEventListener('click', async () => {
+    if (!currentUser) {
+      showToast('請先登入班級帳號後才能使用班級互動佈告欄！');
+      return;
+    }
     if (!activeLog) return;
     const content = document.getElementById('reflectionInput').value.trim();
-    if (!content) { showToast('請先寫下一句回饋再貼上佈告牆喔！'); return; }
+    if (!content) { showToast('請先寫下一句回饋再貼上佈告欄喔！'); return; }
 
     const postObj = {
       id: `wall_${Date.now()}`,
-      author_name: currentUser ? currentUser.display_name : '體驗小同學',
+      author_name: currentUser.display_name,
       card_category: activeLog.card.category,
       card_quote: activeLog.card.quote,
       content,
@@ -834,7 +861,7 @@
       created_at: new Date().toISOString()
     };
 
-    if (sb && currentUser && currentUser.class_id) {
+    if (sb && currentUser.class_id) {
       const { data, error } = await sb.from('wall_posts').insert({
         class_id: currentUser.class_id,
         author_id: currentUser.id,
@@ -845,13 +872,16 @@
       }).select().single();
       if (error) { showToast(`張貼失敗：${error.message}`); return; }
       if (data) postObj.id = data.id;
+    } else if (sb && !currentUser.class_id) {
+      showToast('您的帳號尚未指定班級，無法貼上班級佈告欄');
+      return;
     }
 
     appData.wall.unshift(postObj);
     saveDemoState();
     window.SELAudio.playCheer();
     renderWall();
-    showToast('已貼上班級正向佈告牆！🎉');
+    showToast('已貼上班級互動佈告欄！🎉');
     switchTab('wall');
   });
 
@@ -1045,13 +1075,12 @@
     showToast('已安全登出帳號 👋');
   });
 
-  // 總管理者：儲存全站系統設定
+  // 總管理者：儲存全站系統設定（標題與副標固定不更動）
   document.getElementById('siteSettingsForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!isSuperAdmin()) return;
     const nextSettings = {
-      site_title: document.getElementById('cfgSiteTitle').value.trim(),
-      site_subtitle: document.getElementById('cfgSiteSubtitle').value.trim(),
+      ...appData.siteSettings,
       allow_teacher_signup: document.getElementById('cfgAllowTeacherSignup').checked,
       enable_free_mode: document.getElementById('cfgEnableFreeMode').checked,
       enable_wall: document.getElementById('cfgEnableWall').checked,
@@ -1089,11 +1118,15 @@
     const password = document.getElementById('newUserPassword').value;
 
     if (sb && currentUser) {
-      const { data, error } = await sb.functions.invoke('admin-manage-users', {
-        body: { action: 'create_user', role, display_name, class_name, email, password }
+      const { error } = await sb.rpc('admin_create_user', {
+        p_email: email,
+        p_password: password,
+        p_display_name: display_name,
+        p_role: role,
+        p_class_name: class_name || null
       });
-      if (error || data?.error) {
-        showToast(`建立失敗（請確認已部署 admin-manage-users 函式）：${error?.message || data?.error}`);
+      if (error) {
+        showToast(`建立失敗：${error.message}`);
         return;
       }
       await loadCloudData();
@@ -1168,13 +1201,14 @@
     if (!file) return;
     parseSpreadsheetFile(file, async (rows) => {
       if (sb && currentUser && currentUser.class_id) {
-        const { data, error } = await sb.functions.invoke('batch-create-students', {
-          body: { class_id: currentUser.class_id, students: rows }
+        const { data, error } = await sb.rpc('teacher_batch_create_students', {
+          target_class_id: currentUser.class_id,
+          students: rows
         });
         if (error) { showToast(`雲端建帳失敗：${error.message}`); return; }
         await loadCloudData();
         renderTeacherTables();
-        showToast(`完成處理 ${data?.results?.length || rows.length} 筆學生帳號`);
+        showToast(`建帳完成：成功 ${data?.created || 0} 筆、略過 ${data?.skipped || 0} 筆`);
       } else {
         rows.forEach(r => {
           if (r.display_name && r.email) {
