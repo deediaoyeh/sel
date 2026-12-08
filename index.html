@@ -16,13 +16,14 @@
     <div class="brand">
       <div class="brand-icon">🫧</div>
       <div>
-        <h1><span id="siteTitleText">SEL 每天正向小扭蛋</span> <small id="versionBadge" style="font-size:0.72rem;color:#FF7B54;">v1.2.0</small></h1>
+        <h1><span id="siteTitleText">SEL 每天正向小扭蛋</span> <small id="versionBadge" style="font-size:0.72rem;color:#FF7B54;">v1.2.1</small></h1>
         <p id="siteSubtitleText">CASEL 社會情緒學習 × 班級正向能量牆</p>
       </div>
     </div>
     <div class="toolbar">
       <button class="btn-pill active" id="soundToggle" type="button">🔊 音效：開</button>
-      <button class="btn-pill primary" id="openAuthBtn" type="button">🔐 登入 / 帳號</button>
+      <button class="btn-pill primary" id="openAuthBtn" type="button">🔐 登入 / 註冊</button>
+      <button class="btn-pill danger" id="headerLogoutBtn" type="button" style="display:none;">🚪 登出</button>
     </div>
   </header>
 
@@ -267,15 +268,24 @@
   <!-- Modal: 登入 / 教師註冊 -->
   <div class="modal-backdrop" id="authModal">
     <div class="modal">
-      <h3 style="margin-bottom:10px;">🔐 師生帳號登入</h3>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h3 id="authModalTitle" style="margin:0;">🔐 帳號登入</h3>
+        <button class="btn-pill" type="button" onclick="closeModal('authModal')" style="padding:4px 10px;font-size:0.78rem;">✕</button>
+      </div>
+
+      <div class="auth-tabs" id="authTabs">
+        <button class="auth-tab active" data-auth-mode="login" type="button">🔑 帳號登入</button>
+        <button class="auth-tab" data-auth-mode="teacher_signup" id="teacherSignupTabBtn" type="button">👩‍🏫 教師註冊開班</button>
+      </div>
+
+      <p id="authModeDesc" style="font-size:0.82rem;color:var(--text-muted);margin-bottom:12px;">
+        總管理者、教師與學生皆可由此登入。
+      </p>
+
+      <div id="authAlertBox" class="auth-alert" style="display:none;"></div>
+
       <form id="authForm">
-        <div class="form-group" id="authModeGroup">
-          <label>動作類型</label>
-          <select id="authModeSelect">
-            <option value="login">登入現有帳號（總管理者 / 老師 / 學生）</option>
-            <option value="teacher_signup">開設新教師帳號（含建立班級）</option>
-          </select>
-        </div>
+        <input type="hidden" id="authModeValue" value="login" />
         <div class="form-group" id="teacherExtraFields" style="display:none;">
           <label>教師姓名</label>
           <input type="text" id="authName" placeholder="例：王老師" />
@@ -284,18 +294,15 @@
         </div>
         <div class="form-group">
           <label>電子郵件 (Email)</label>
-          <input type="email" id="authEmail" required placeholder="user@school.edu.tw" />
+          <input type="email" id="authEmail" required autocomplete="email" placeholder="user@school.edu.tw" />
         </div>
         <div class="form-group">
           <label>密碼（至少 6 碼）</label>
-          <input type="password" id="authPassword" required minlength="6" />
+          <input type="password" id="authPassword" required minlength="6" autocomplete="current-password" />
         </div>
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;gap:8px;">
-          <button class="btn-pill danger" id="logoutBtn" type="button" style="display:none;">登出帳號</button>
-          <div style="display:flex;gap:8px;margin-left:auto;">
-            <button class="btn-pill" type="button" onclick="closeModal('authModal')">取消</button>
-            <button class="btn-pill primary" type="submit">送出</button>
-          </div>
+        <div style="display:flex;justify-content:flex-end;align-items:center;margin-top:16px;gap:8px;">
+          <button class="btn-pill" type="button" onclick="closeModal('authModal')">取消</button>
+          <button class="btn-pill primary" id="authSubmitBtn" type="submit">立即登入</button>
         </div>
       </form>
     </div>

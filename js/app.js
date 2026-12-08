@@ -123,9 +123,12 @@
       switchTab('gacha');
     }
 
-    // 教師註冊選項開關
-    const signupOpt = document.querySelector('#authModeSelect option[value="teacher_signup"]');
-    if (signupOpt) signupOpt.style.display = s.allow_teacher_signup ? 'block' : 'none';
+    // 教師註冊頁籤開關
+    const signupTabBtn = document.getElementById('teacherSignupTabBtn');
+    if (signupTabBtn) signupTabBtn.style.display = s.allow_teacher_signup ? 'block' : 'none';
+    if (!s.allow_teacher_signup && document.getElementById('authModeValue')?.value === 'teacher_signup') {
+      setAuthMode('login');
+    }
 
     // 同步總管理後台表單數值
     document.getElementById('cfgSiteTitle').value = s.site_title;
@@ -239,7 +242,8 @@
     const teacherTab = document.getElementById('teacherTabBtn');
     const superAdminTab = document.getElementById('superAdminTabBtn');
     const demoSwitcher = document.getElementById('demoRoleSwitcher');
-    const logoutBtn = document.getElementById('logoutBtn');
+    const openAuthBtn = document.getElementById('openAuthBtn');
+    const headerLogoutBtn = document.getElementById('headerLogoutBtn');
 
     const roleMap = {
       admin: { text: '👑 總管理者', cls: 'admin' },
@@ -249,16 +253,18 @@
 
     if (sb && currentUser) {
       demoSwitcher.style.display = 'none';
-      logoutBtn.style.display = 'inline-flex';
+      openAuthBtn.style.display = 'none';
+      headerLogoutBtn.style.display = 'inline-flex';
       roleTag.textContent = roleMap[role].text;
       roleTag.className = `role-tag ${roleMap[role].cls}`;
-      userLabel.textContent = `${currentUser.display_name} (${currentUser.email})`;
+      userLabel.textContent = `已登入：${currentUser.display_name}（${currentUser.email}）`;
     } else {
       demoSwitcher.style.display = 'flex';
-      logoutBtn.style.display = 'none';
+      openAuthBtn.style.display = 'inline-flex';
+      headerLogoutBtn.style.display = 'none';
       roleTag.textContent = `${roleMap[role].text}（預覽）`;
       roleTag.className = `role-tag ${roleMap[role].cls}`;
-      userLabel.textContent = sb ? '請先登入您的班級或管理者帳號' : '目前為本機預覽模式';
+      userLabel.textContent = sb ? '尚未登入雲端帳號（請點擊右上角登入）' : '目前為本機預覽模式';
     }
 
     // 嚴格權限分頁控制
@@ -740,54 +746,116 @@
   document.getElementById('demoTeacherBtn').addEventListener('click', () => setDemoRole('teacher'));
   document.getElementById('demoAdminBtn').addEventListener('click', () => setDemoRole('admin'));
 
-  // 登入 / 教師註冊
-  document.getElementById('openAuthBtn').addEventListener('click', () => document.getElementById('authModal').classList.add('open'));
-  document.getElementById('authModeSelect').addEventListener('change', (e) => {
-    document.getElementById('teacherExtraFields').style.display = e.target.value === 'teacher_signup' ? 'block' : 'none';
+  // 登入 / 教師註冊（清晰分頁籤 + 中文提示 + 獨立登出）
+  function showAuthAlert(msg, isInfo = false) {
+    const box = document.getElementById('authAlertBox');
+    if (!msg) {
+      box.style.display = 'none';
+      box.textContent = '';
+      return;
+    }
+    box.textContent = msg;
+    box.className = isInfo ? 'auth-alert info' : 'auth-alert';
+    box.style.display = 'block';
+  }
+
+  function translateAuthError(msg) {
+    const m = String(msg || '');
+    if (m.includes('Invalid login credentials')) return '帳號或密碼錯誤，請檢查後再試。';
+    if (m.includes('Email not confirmed')) return '此信箱尚未完成驗證，請至信箱點擊驗證連結，或請總管理者協助啟用。';
+    if (m.includes('User already registered')) return '此電子郵件已經註冊過，請直接切換至「帳號登入」。';
+    if (m.includes('Password should be at least')) return '密碼長度至少需要 6 個字元。';
+    return m;
+  }
+
+  function setAuthMode(mode) {
+    document.getElementById('authModeValue').value = mode;
+    document.querySelectorAll('.auth-tab').forEach(t => t.classList.toggle('active', t.dataset.authMode === mode));
+    const isSignup = mode === 'teacher_signup';
+    document.getElementById('teacherExtraFields').style.display = isSignup ? 'block' : 'none';
+    document.getElementById('authModalTitle').textContent = isSignup ? '👩‍🏫 教師註冊開班' : '🔐 帳號登入';
+    document.getElementById('authModeDesc').textContent = isSignup
+      ? '建立您的教師帳號並自動開設專屬班級。'
+      : '總管理者、教師與學生皆可由此登入。';
+    document.getElementById('authSubmitBtn').textContent = isSignup ? '註冊並建立班級' : '立即登入';
+    document.getElementById('authPassword').setAttribute('autocomplete', isSignup ? 'new-password' : 'current-password');
+    showAuthAlert('');
+  }
+
+  document.querySelectorAll('.auth-tab').forEach(btn => {
+    btn.addEventListener('click', () => setAuthMode(btn.dataset.authMode));
+  });
+
+  document.getElementById('openAuthBtn').addEventListener('click', () => {
+    setAuthMode('login');
+    document.getElementById('authModal').classList.add('open');
   });
 
   document.getElementById('authForm').addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (!sb) { showToast('目前為本機預覽模式，無法連線雲端帳號'); return; }
-    const mode = document.getElementById('authModeSelect').value;
+    if (!sb) { showAuthAlert('目前為本機預覽模式，無法連線雲端帳號'); return; }
+    const submitBtn = document.getElementById('authSubmitBtn');
+    const mode = document.getElementById('authModeValue').value;
     const email = document.getElementById('authEmail').value.trim();
     const password = document.getElementById('authPassword').value;
 
-    if (mode === 'login') {
-      const { error } = await sb.auth.signInWithPassword({ email, password });
-      if (error) { showToast(`登入失敗：${error.message}`); return; }
-      window.closeModal('authModal');
-      await syncAuthSession();
-      showToast('登入成功！');
-    } else {
-      if (!appData.siteSettings.allow_teacher_signup) {
-        showToast('總管理者已關閉前台自行註冊教師帳號');
-        return;
+    showAuthAlert('');
+    submitBtn.disabled = true;
+    const origText = submitBtn.textContent;
+    submitBtn.textContent = '處理中…';
+
+    try {
+      if (mode === 'login') {
+        const { error } = await sb.auth.signInWithPassword({ email, password });
+        if (error) { showAuthAlert(translateAuthError(error.message)); return; }
+        window.closeModal('authModal');
+        e.target.reset();
+        await syncAuthSession();
+        if (currentUser) showToast(`歡迎回來，${currentUser.display_name}！`);
+      } else {
+        if (!appData.siteSettings.allow_teacher_signup) {
+          showAuthAlert('總管理者已關閉前台自行註冊教師帳號');
+          return;
+        }
+        const name = document.getElementById('authName').value.trim() || '老師';
+        const className = document.getElementById('authClassName').value.trim() || '我的班級';
+        const { data, error } = await sb.auth.signUp({ email, password });
+        if (error || !data.user) { showAuthAlert(translateAuthError(error?.message || '請檢查設定')); return; }
+
+        if (!data.session) {
+          showAuthAlert('註冊成功！請先至您的電子郵件信箱點擊驗證連結，完成驗證後即可登入。', true);
+          return;
+        }
+
+        await sb.from('profiles').insert({
+          id: data.user.id, role: 'teacher', display_name: name, email, is_active: true
+        });
+        const joinCode = Math.random().toString(36).slice(2, 8).toUpperCase();
+        const { data: cls } = await sb.from('classes').insert({ name: className, join_code: joinCode, teacher_id: data.user.id }).select().single();
+        if (cls) await sb.from('profiles').update({ class_id: cls.id }).eq('id', data.user.id);
+
+        window.closeModal('authModal');
+        e.target.reset();
+        await syncAuthSession();
+        showToast(`教師帳號與班級「${className}」建立完成！`);
       }
-      const name = document.getElementById('authName').value.trim() || '老師';
-      const className = document.getElementById('authClassName').value.trim() || '我的班級';
-      const { data, error } = await sb.auth.signUp({ email, password });
-      if (error || !data.user) { showToast(`註冊失敗：${error?.message || '請檢查設定'}`); return; }
-
-      await sb.from('profiles').insert({
-        id: data.user.id, role: 'teacher', display_name: name, email, is_active: true
-      });
-      const joinCode = Math.random().toString(36).slice(2, 8).toUpperCase();
-      const { data: cls } = await sb.from('classes').insert({ name: className, join_code: joinCode, teacher_id: data.user.id }).select().single();
-      if (cls) await sb.from('profiles').update({ class_id: cls.id }).eq('id', data.user.id);
-
-      window.closeModal('authModal');
-      await syncAuthSession();
-      showToast(`教師帳號與班級「${className}」建立完成！`);
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = origText;
     }
   });
 
-  document.getElementById('logoutBtn').addEventListener('click', async () => {
+  document.getElementById('headerLogoutBtn').addEventListener('click', async () => {
+    if (!confirm('確定要登出目前帳號嗎？')) return;
     if (sb) await sb.auth.signOut();
     currentUser = null;
-    window.closeModal('authModal');
+    appData.logs = [];
+    activeLog = null;
+    document.getElementById('emptyState').style.display = 'block';
+    document.getElementById('activeCardView').style.display = 'none';
+    switchTab('gacha');
     updateRoleUI();
-    showToast('已登出帳號');
+    showToast('已安全登出帳號 👋');
   });
 
   // 總管理者：儲存全站系統設定

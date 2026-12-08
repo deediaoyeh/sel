@@ -370,3 +370,46 @@ th { background: var(--bg-cream); font-weight: 800; }
   font-size: 0.88rem; font-weight: 700; opacity: 0; pointer-events: none; transition: all 0.25s; z-index: 350;
 }
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* Auth Tabs & Alert */
+.auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  background: var(--bg-soft);
+  padding: 5px;
+  border-radius: 14px;
+  margin-bottom: 12px;
+}
+.auth-tab {
+  border: none;
+  background: transparent;
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-weight: 800;
+  font-size: 0.86rem;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.15s;
+}
+.auth-tab.active {
+  background: #FFF;
+  color: var(--text-main);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+.auth-alert {
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  margin-bottom: 12px;
+  background: #FEF2F2;
+  color: #B91C1C;
+  border: 1px solid #FECACA;
+}
+.auth-alert.info {
+  background: #EFF6FF;
+  color: #1D4ED8;
+  border-color: #BFDBFE;
+}
