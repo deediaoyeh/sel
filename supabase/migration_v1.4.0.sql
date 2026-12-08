@@ -76,16 +76,18 @@ begin
     now(), now(), now()
   );
 
+  insert into public.profiles (id, role, display_name, email, class_id, seat_number, student_code, is_active)
+  values (v_user_id, p_role, trim(p_display_name), v_email, p_class_id, p_seat_number, split_part(v_email, '@', 1), true);
+
   v_class_id := p_class_id;
   if p_role = 'teacher' and trim(coalesce(p_class_name, '')) <> '' then
     v_join_code := upper(substr(md5(random()::text), 1, 6));
     insert into public.classes (name, join_code, teacher_id)
     values (trim(p_class_name), v_join_code, v_user_id)
     returning id into v_class_id;
-  end if;
 
-  insert into public.profiles (id, role, display_name, email, class_id, seat_number, student_code, is_active)
-  values (v_user_id, p_role, trim(p_display_name), v_email, v_class_id, p_seat_number, split_part(v_email, '@', 1), true);
+    update public.profiles set class_id = v_class_id where id = v_user_id;
+  end if;
 
   return jsonb_build_object('ok', true, 'user_id', v_user_id, 'class_id', v_class_id);
 end;
