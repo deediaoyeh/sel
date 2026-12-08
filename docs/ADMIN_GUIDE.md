@@ -31,6 +31,23 @@
 
 ## 3. 版本更新與資料備份標準作業程序 (SOP)
 每次對本專案進行任何功能更新、介面調整或題庫改版時，請依序執行：
+1. **變動前先備份**：`python3 scripts/version_backup.py backup --note "修改前備份"`
+2. **完成修改與測試後更新版號**：`python3 scripts/version_backup.py release --bump patch --note "更新說明"`
+3. **同步檢查**：確認 `docs/` 內文件已更新後，執行 `git add`、`git commit` 與 `git push`。
+
+## 4. 指派總管理者 (`admin`) 與部署雲端管理函式
+為確保最高權限安全，網頁前台不開放註冊總管理者，請依下列步驟指派：
+1. 先在網頁前台註冊一個教師帳號（例如您的管理者 Email）。
+2. 於 Supabase SQL Editor 執行 `supabase/migration_v1.2.0.sql` 建立 `site_settings` 與 `is_active` 權限。
+3. 執行以下 SQL 將您的帳號升級為總管理者：
+   ```sql
+   update public.profiles set role = 'admin' where email = '您的Email';
+   ```
+4. 若要於總管理後台使用「開設／永久刪除 Auth 帳號」，請部署 Edge Function：
+   ```bash
+   supabase functions deploy admin-manage-users
+   ```
+每次對本專案進行任何功能更新、介面調整或題庫改版時，請依序執行：
 1. **變動前先備份**：
    ```bash
    python3 scripts/version_backup.py backup --note "本次修改前備份"

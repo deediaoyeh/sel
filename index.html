@@ -16,35 +16,36 @@
     <div class="brand">
       <div class="brand-icon">🫧</div>
       <div>
-        <h1>SEL 每天正向小扭蛋 <small id="versionBadge" style="font-size:0.72rem;color:#FF7B54;">v1.1.0</small></h1>
-        <p>CASEL 社會情緒學習 × 班級正向能量牆</p>
+        <h1><span id="siteTitleText">SEL 每天正向小扭蛋</span> <small id="versionBadge" style="font-size:0.72rem;color:#FF7B54;">v1.2.0</small></h1>
+        <p id="siteSubtitleText">CASEL 社會情緒學習 × 班級正向能量牆</p>
       </div>
     </div>
     <div class="toolbar">
       <button class="btn-pill active" id="soundToggle" type="button">🔊 音效：開</button>
-      <button class="btn-pill" id="openSettingsBtn" type="button">⚙️ Supabase 連線</button>
-      <button class="btn-pill primary" id="openAuthBtn" type="button">🔐 登入 / 切換身分</button>
+      <button class="btn-pill primary" id="openAuthBtn" type="button">🔐 登入 / 帳號</button>
     </div>
   </header>
 
   <div class="status-bar">
     <div class="status-banner">
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-        <span class="role-tag student" id="roleTag">學生體驗模式</span>
-        <span id="userLabel">未連線 Supabase（使用本機體驗資料庫）</span>
+        <span class="role-tag student" id="roleTag">學生</span>
+        <span id="userLabel">請先登入您的班級帳號</span>
       </div>
-      <div id="demoRoleSwitcher" style="display:flex;gap:6px;align-items:center;">
-        <span style="color:var(--text-muted);font-size:0.78rem;">體驗視角：</span>
+      <div id="demoRoleSwitcher" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+        <span style="color:var(--text-muted);font-size:0.78rem;">預覽視角：</span>
         <button class="btn-pill active" id="demoStudentBtn" type="button" style="padding:4px 10px;font-size:0.76rem;">🎓 學生</button>
         <button class="btn-pill" id="demoTeacherBtn" type="button" style="padding:4px 10px;font-size:0.76rem;">👩‍🏫 教師</button>
+        <button class="btn-pill" id="demoAdminBtn" type="button" style="padding:4px 10px;font-size:0.76rem;">👑 總管理者</button>
       </div>
     </div>
   </div>
 
   <nav class="nav-tabs">
     <button class="nav-tab active" data-tab="gacha" type="button">🎰 每日扭蛋機</button>
-    <button class="nav-tab" data-tab="wall" type="button">📌 班級正向佈告牆</button>
-    <button class="nav-tab" data-tab="admin" id="adminTabBtn" type="button" style="display:none;">🛠️ 教師管理後台</button>
+    <button class="nav-tab" data-tab="wall" id="wallTabBtn" type="button">📌 班級正向佈告牆</button>
+    <button class="nav-tab" data-tab="teacher" id="teacherTabBtn" type="button" style="display:none;">🛠️ 教師管理後台</button>
+    <button class="nav-tab" data-tab="superadmin" id="superAdminTabBtn" type="button" style="display:none;">👑 總管理後台</button>
   </nav>
 
   <!-- 分頁 1：扭蛋機 -->
@@ -70,9 +71,9 @@
 
     <div class="gacha-grid">
       <div class="card-panel machine-panel">
-        <div class="mode-switch">
+        <div class="mode-switch" id="modeSwitchBox">
           <button class="mode-btn active" data-mode="daily" type="button">📅 每日一蛋</button>
-          <button class="mode-btn" data-mode="free" type="button">🎲 自由無限抽</button>
+          <button class="mode-btn" data-mode="free" id="freeModeBtn" type="button">🎲 自由無限抽</button>
         </div>
 
         <div class="gacha-machine" id="gachaMachine">
@@ -146,7 +147,7 @@
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:16px;">
         <div>
           <h2 style="font-size:1.2rem;">📌 班級正向能量佈告牆</h2>
-          <p style="font-size:0.84rem;color:var(--text-muted);">分享自己的每日微行動，也給同學按個 ❤️ 加油打氣！（教師可直接遮蔽不當留言）</p>
+          <p style="font-size:0.84rem;color:var(--text-muted);">分享自己的每日微行動，也給同學按個 ❤️ 加油打氣！</p>
         </div>
         <button class="btn-pill" id="refreshWallBtn" type="button">🔄 重新整理</button>
       </div>
@@ -154,15 +155,14 @@
     </div>
   </section>
 
-  <!-- 分頁 3：教師管理後台 -->
-  <section class="view-section" id="view-admin">
+  <!-- 分頁 3：教師管理後台（僅限班級學生與題庫審核，不含全站系統設定） -->
+  <section class="view-section" id="view-teacher">
     <div class="admin-grid">
-      <!-- 1. 學生帳號試算表批次匯入 -->
       <div class="card-panel">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
           <div>
-            <h3>👩‍🏫 學生帳號管理與試算表匯入</h3>
-            <p style="font-size:0.84rem;color:var(--text-muted);">下載範本填寫後，支援直接上傳 <code>.xlsx</code> / <code>.csv</code> 批次開設學生帳號。</p>
+            <h3>👩‍🏫 本班學生名單與試算表匯入</h3>
+            <p style="font-size:0.84rem;color:var(--text-muted);">僅可管理您所屬班級的學生帳號，支援下載範本後上傳 <code>.xlsx</code> / <code>.csv</code>。</p>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button class="btn-pill" id="downloadStudentTplBtn" type="button">📥 下載學生名單範本 (CSV)</button>
@@ -174,18 +174,17 @@
         </div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>座號</th><th>姓名</th><th>登入帳號 (Email)</th><th>狀態</th></tr></thead>
+            <thead><tr><th>座號</th><th>姓名</th><th>登入帳號</th><th>狀態</th></tr></thead>
             <tbody id="studentTableBody"></tbody>
           </table>
         </div>
       </div>
 
-      <!-- 2. 扭蛋內容審核與試算表批次更新 -->
       <div class="card-panel">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
           <div>
             <h3>📦 扭蛋題庫修改、審核與試算表上傳</h3>
-            <p style="font-size:0.84rem;color:var(--text-muted);">可匯出題庫用 Excel/Google 試算表編輯後再上傳覆寫或新增，並進行上下架審核。</p>
+            <p style="font-size:0.84rem;color:var(--text-muted);">可匯出題庫試算表編輯後上傳，並審核各題目的上下架狀態。</p>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button class="btn-pill" id="exportCardsCsvBtn" type="button">📥 匯出題庫試算表 (CSV)</button>
@@ -206,37 +205,74 @@
     </div>
   </section>
 
-  <!-- Modal: Supabase 連線設定 -->
-  <div class="modal-backdrop" id="settingsModal">
-    <div class="modal">
-      <h3 style="margin-bottom:10px;">⚙️ Supabase 雲端連線設定</h3>
-      <p style="font-size:0.84rem;color:var(--text-muted);margin-bottom:14px;">填入您 Supabase 專案的 Project URL 與 Anon Key（只會儲存在您的瀏覽器或 <code>config.js</code>）。留空則使用本機體驗模式。</p>
-      <form id="settingsForm">
-        <div class="form-group">
-          <label>Supabase Project URL</label>
-          <input type="url" id="sbUrlInput" placeholder="https://xxxx.supabase.co" />
+  <!-- 分頁 4：總管理後台（僅限 admin 總管理者） -->
+  <section class="view-section" id="view-superadmin">
+    <div class="admin-grid">
+      <!-- 1. 全站系統設定 -->
+      <div class="card-panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+          <div>
+            <h3>🌐 全站系統設定（僅總管理者可見）</h3>
+            <p style="font-size:0.84rem;color:var(--text-muted);">調整全站顯示名稱與功能開關，儲存後即時套用至所有師生端。</p>
+          </div>
         </div>
-        <div class="form-group">
-          <label>Supabase Anon Public Key</label>
-          <input type="text" id="sbKeyInput" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..." />
+        <form id="siteSettingsForm" style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+          <div class="form-group">
+            <label>網站主標題</label>
+            <input type="text" id="cfgSiteTitle" required />
+          </div>
+          <div class="form-group">
+            <label>網站副標題</label>
+            <input type="text" id="cfgSiteSubtitle" required />
+          </div>
+          <div class="form-group" style="display:flex;align-items:center;gap:8px;">
+            <input type="checkbox" id="cfgAllowTeacherSignup" style="width:auto;" />
+            <label for="cfgAllowTeacherSignup" style="margin:0;">開放前台自行註冊教師帳號</label>
+          </div>
+          <div class="form-group" style="display:flex;align-items:center;gap:8px;">
+            <input type="checkbox" id="cfgEnableFreeMode" style="width:auto;" />
+            <label for="cfgEnableFreeMode" style="margin:0;">開放「自由無限抽」練習模式</label>
+          </div>
+          <div class="form-group" style="display:flex;align-items:center;gap:8px;">
+            <input type="checkbox" id="cfgEnableWall" style="width:auto;" />
+            <label for="cfgEnableWall" style="margin:0;">啟用全站班級正向佈告牆</label>
+          </div>
+          <div style="display:flex;justify-content:flex-end;align-items:center;">
+            <button class="btn-pill primary" type="submit">💾 儲存全站系統設定</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- 2. 全站教師與學生帳號總管 -->
+      <div class="card-panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <div>
+            <h3>🛡️ 師生帳號總管理（開設／停用／刪除）</h3>
+            <p style="font-size:0.84rem;color:var(--text-muted);">可開設教師或學生帳號、停用違規或離校帳號，或永久刪除帳號。</p>
+          </div>
+          <button class="btn-pill primary" id="openCreateUserBtn" type="button">➕ 開設教師 / 學生帳號</button>
         </div>
-        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;">
-          <button class="btn-pill" type="button" onclick="closeModal('settingsModal')">取消</button>
-          <button class="btn-pill primary" type="submit">儲存並重新連線</button>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>角色</th><th>姓名</th><th>帳號 / 代碼</th><th>狀態</th><th>管理操作</th></tr>
+            </thead>
+            <tbody id="allUsersTableBody"></tbody>
+          </table>
         </div>
-      </form>
+      </div>
     </div>
-  </div>
+  </section>
 
   <!-- Modal: 登入 / 教師註冊 -->
   <div class="modal-backdrop" id="authModal">
     <div class="modal">
-      <h3 style="margin-bottom:10px;">🔐 師生帳號登入 / 開設教師帳號</h3>
+      <h3 style="margin-bottom:10px;">🔐 師生帳號登入</h3>
       <form id="authForm">
-        <div class="form-group">
+        <div class="form-group" id="authModeGroup">
           <label>動作類型</label>
           <select id="authModeSelect">
-            <option value="login">登入現有帳號（老師或學生）</option>
+            <option value="login">登入現有帳號（總管理者 / 老師 / 學生）</option>
             <option value="teacher_signup">開設新教師帳號（含建立班級）</option>
           </select>
         </div>
@@ -248,7 +284,7 @@
         </div>
         <div class="form-group">
           <label>電子郵件 (Email)</label>
-          <input type="email" id="authEmail" required placeholder="teacher@school.edu.tw" />
+          <input type="email" id="authEmail" required placeholder="user@school.edu.tw" />
         </div>
         <div class="form-group">
           <label>密碼（至少 6 碼）</label>
@@ -260,6 +296,31 @@
             <button class="btn-pill" type="button" onclick="closeModal('authModal')">取消</button>
             <button class="btn-pill primary" type="submit">送出</button>
           </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: 總管理者開設帳號 -->
+  <div class="modal-backdrop" id="createUserModal">
+    <div class="modal">
+      <h3 style="margin-bottom:12px;">➕ 開設教師 / 學生帳號</h3>
+      <form id="createUserForm">
+        <div class="form-group">
+          <label>帳號角色</label>
+          <select id="newUserRole">
+            <option value="teacher">👩‍🏫 教師帳號（自動建立班級）</option>
+            <option value="student">🎓 學生帳號</option>
+            <option value="admin">👑 總管理者帳號</option>
+          </select>
+        </div>
+        <div class="form-group"><label>顯示姓名</label><input type="text" id="newUserName" required placeholder="例：林老師" /></div>
+        <div class="form-group" id="newUserClassGroup"><label>班級名稱（教師開班用）</label><input type="text" id="newUserClassName" placeholder="例：六年乙班" /></div>
+        <div class="form-group"><label>電子郵件 (Email)</label><input type="email" id="newUserEmail" required placeholder="lin@school.edu.tw" /></div>
+        <div class="form-group"><label>預設密碼（至少 6 碼）</label><input type="password" id="newUserPassword" required minlength="6" /></div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;">
+          <button class="btn-pill" type="button" onclick="closeModal('createUserModal')">取消</button>
+          <button class="btn-pill primary" type="submit">建立帳號</button>
         </div>
       </form>
     </div>

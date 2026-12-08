@@ -121,6 +121,7 @@ body {
   font-weight: 800;
   font-size: 0.78rem;
 }
+.role-tag.admin { background: #FEF3C7; color: #B45309; }
 .role-tag.teacher { background: #EDE9FE; color: #6D28D9; }
 .role-tag.student { background: #D1FAE5; color: #047857; }
 
