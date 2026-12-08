@@ -340,20 +340,71 @@
     ).join('');
   }
 
-  function spawnConfetti() {
-    const colors = ['#F59E0B', '#3B82F6', '#EC4899', '#10B981', '#8B5CF6', '#FF7B54'];
-    const cx = window.innerWidth / 2;
-    const cy = window.innerHeight / 2;
+  function spawnConfetti(accentColor = '#FF7B54') {
+    const colors = [accentColor, '#F59E0B', '#3B82F6', '#EC4899', '#10B981', '#8B5CF6', '#FFD166'];
+    const capsule = document.getElementById('droppedCapsule');
+    const cardEl = document.querySelector('.result-card');
+    const capRect = capsule ? capsule.getBoundingClientRect() : null;
+    const cardRect = cardEl ? cardEl.getBoundingClientRect() : null;
+
+    // 1. 膠囊出蛋口光環擴散波紋
+    if (capRect && capRect.width > 0) {
+      const cx = capRect.left + capRect.width / 2;
+      const cy = capRect.top + capRect.height / 2;
+      const ring = document.createElement('div');
+      ring.className = 'capsule-ring';
+      ring.style.left = `${cx}px`;
+      ring.style.top = `${cy}px`;
+      ring.style.setProperty('--ring-color', accentColor);
+      document.body.appendChild(ring);
+      setTimeout(() => ring.remove(), 750);
+
+      // 膠囊周圍放射火花粒子 (32 顆)
+      for (let i = 0; i < 32; i++) {
+        const angle = (Math.PI * 2 * i) / 32 + (Math.random() - 0.5) * 0.3;
+        const dist = 70 + Math.random() * 140;
+        const el = document.createElement('div');
+        const isStar = i % 5 === 0;
+        el.className = `confetti-piece ${isStar ? 'star' : (i % 2 === 0 ? 'dot' : 'ribbon')}`;
+        if (isStar) {
+          el.textContent = i % 10 === 0 ? '✨' : '⭐';
+        } else {
+          const size = 6 + Math.random() * 6;
+          el.style.width = `${size}px`;
+          el.style.height = i % 2 === 0 ? `${size}px` : `${size * 1.8}px`;
+          el.style.background = colors[i % colors.length];
+        }
+        el.style.left = `${cx}px`;
+        el.style.top = `${cy}px`;
+        el.style.setProperty('--tx', `${Math.cos(angle) * dist}px`);
+        el.style.setProperty('--ty', `${Math.sin(angle) * dist - 40}px`);
+        el.style.setProperty('--dur', `${0.9 + Math.random() * 0.5}s`);
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 1450);
+      }
+    }
+
+    // 2. 結果卡上方慶祝彩帶與閃亮星星 (24 顆)
+    const rx = cardRect ? cardRect.left + cardRect.width / 2 : window.innerWidth / 2;
+    const ry = cardRect ? cardRect.top + 60 : window.innerHeight / 3;
     for (let i = 0; i < 24; i++) {
       const el = document.createElement('div');
-      el.className = 'confetti-piece';
-      el.style.left = `${cx}px`;
-      el.style.top = `${cy}px`;
-      el.style.background = colors[i % colors.length];
-      el.style.setProperty('--tx', `${(Math.random() - 0.5) * 420}px`);
-      el.style.setProperty('--ty', `${(Math.random() - 0.7) * 380}px`);
+      const isStar = i % 4 === 0;
+      el.className = `confetti-piece ${isStar ? 'star' : 'ribbon'}`;
+      if (isStar) {
+        el.textContent = i % 8 === 0 ? '🌟' : '✨';
+      } else {
+        el.style.width = `${6 + Math.random() * 5}px`;
+        el.style.height = `${10 + Math.random() * 8}px`;
+        el.style.background = colors[i % colors.length];
+      }
+      el.style.left = `${rx + (Math.random() - 0.5) * 160}px`;
+      el.style.top = `${ry}px`;
+      el.style.setProperty('--tx', `${(Math.random() - 0.5) * 320}px`);
+      el.style.setProperty('--ty', `${-80 - Math.random() * 110}px`);
+      el.style.setProperty('--dur', `${1.1 + Math.random() * 0.45}s`);
       document.body.appendChild(el);
-      setTimeout(() => el.remove(), 1100);
+      setTimeout(() => el.remove(), 1600);
     }
   }
 
@@ -431,8 +482,12 @@
   function displayCard(log, card) {
     activeLog = { ...log, card };
     const meta = window.SEL_CATEGORIES[card.category];
+    const activeView = document.getElementById('activeCardView');
     document.getElementById('emptyState').style.display = 'none';
-    document.getElementById('activeCardView').style.display = 'block';
+    activeView.style.display = 'block';
+    activeView.classList.remove('card-pop-in');
+    void activeView.offsetWidth;
+    activeView.classList.add('card-pop-in');
 
     const badge = document.getElementById('cardBadge');
     badge.textContent = `${meta.emoji} ${meta.label}`;
@@ -486,7 +541,7 @@
       capsule.style.setProperty('--drop-color', meta.color);
       capsule.classList.add('show');
       window.SELAudio.playOpen();
-      spawnConfetti();
+      spawnConfetti(meta.color);
 
       const newLog = {
         id: `log_${Date.now()}`,

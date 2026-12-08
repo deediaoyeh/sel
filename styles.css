@@ -297,15 +297,47 @@ body {
   padding: 9px 12px; font-size: 0.9rem; font-family: inherit;
 }
 
-/* Confetti particle */
+/* 開蛋粒子特效與卡片登場動畫 */
 .confetti-piece {
-  position: fixed; width: 10px; height: 10px; border-radius: 2px;
-  pointer-events: none; z-index: 300;
-  animation: confettiFall 1.1s ease-out forwards;
+  position: fixed;
+  pointer-events: none;
+  z-index: 300;
+  animation: confettiBurst var(--dur, 1.2s) cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
-@keyframes confettiFall {
-  0% { transform: translate(0,0) rotate(0deg); opacity: 1; }
-  100% { transform: translate(var(--tx), var(--ty)) rotate(540deg); opacity: 0; }
+.confetti-piece.dot { border-radius: 50%; }
+.confetti-piece.ribbon { border-radius: 3px; }
+.confetti-piece.star {
+  background: transparent !important;
+  font-size: 16px;
+  line-height: 1;
+}
+@keyframes confettiBurst {
+  0% { transform: translate(0, 0) scale(0.4) rotate(0deg); opacity: 1; }
+  35% { transform: translate(calc(var(--tx) * 0.65), calc(var(--ty) * 0.75)) scale(1.15) rotate(220deg); opacity: 1; }
+  100% { transform: translate(var(--tx), calc(var(--ty) + 140px)) scale(0.75) rotate(600deg); opacity: 0; }
+}
+
+.capsule-ring {
+  position: fixed;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 3px solid var(--ring-color, #FF7B54);
+  pointer-events: none;
+  z-index: 299;
+  animation: ringExpand 0.7s ease-out forwards;
+}
+@keyframes ringExpand {
+  0% { transform: translate(-50%, -50%) scale(0.6); opacity: 0.95; }
+  100% { transform: translate(-50%, -50%) scale(3.2); opacity: 0; }
+}
+
+.card-pop-in {
+  animation: cardPopIn 0.45s cubic-bezier(0.22, 1.35, 0.36, 1);
+}
+@keyframes cardPopIn {
+  0% { transform: scale(0.92) translateY(12px); opacity: 0.4; }
+  100% { transform: scale(1) translateY(0); opacity: 1; }
 }
 
 /* Wall Grid */
