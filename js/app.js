@@ -205,13 +205,21 @@
     if (!sb) return;
     const { data: { session } } = await sb.auth.getSession();
     if (session && session.user) {
-      const { data: profile } = await sb
+      const { data: profile, error: profErr } = await sb
         .from('profiles')
         .select('*')
         .eq('id', session.user.id)
-        .single();
+        .maybeSingle();
 
-      if (profile && profile.is_active === false) {
+      if (profErr || !profile) {
+        await sb.auth.signOut();
+        currentUser = null;
+        if (profErr) showToast(`讀取帳號資料失敗：${profErr.message}`);
+        updateRoleUI();
+        return;
+      }
+
+      if (profile.is_active === false) {
         await sb.auth.signOut();
         currentUser = null;
         showToast('此帳號已被總管理者停用，請洽系統管理員');
@@ -219,9 +227,7 @@
         return;
       }
 
-      currentUser = profile ? { ...profile, email: session.user.email } : {
-        id: session.user.id, email: session.user.email, role: 'student', display_name: session.user.email, is_active: true
-      };
+      currentUser = { ...profile, email: session.user.email };
       await loadCloudData();
     } else {
       currentUser = null;
@@ -959,8 +965,13 @@
         const { data: signData, error } = await sb.auth.signInWithPassword({ email, password });
         if (error || !signData.user) { showAuthAlert(translateAuthError(error?.message)); return; }
 
-        const { data: prof } = await sb.from('profiles').select('role, class_id, is_active').eq('id', signData.user.id).single();
-        if (prof) {
+        const { data: prof, error: profErr } = await sb.from('profiles').select('role, class_id, is_active').eq('id', signData.user.id).maybeSingle();
+        if (profErr || !prof) {
+          await sb.auth.signOut();
+          showAuthAlert(profErr ? `無法讀取帳號權限：${profErr.message}` : '找不到此帳號的權限設定，請洽總管理者。');
+          return;
+        }
+        {
           if (prof.is_active === false) {
             await sb.auth.signOut();
             showAuthAlert('此帳號已被總管理者停用，請洽系統管理員。');
