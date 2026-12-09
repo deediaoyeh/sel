@@ -43,5 +43,11 @@ window.SELAudio = {
   playLike() {
     this.tone(740, 0.08, 'sine', 0, 0.06);
     this.tone(987.77, 0.15, 'sine', 0.07, 0.07);
+  },
+  playJackpot() {
+    // 人品爆發連續上行琶音 Fanfare
+    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98];
+    notes.forEach((f, idx) => this.tone(f, 0.16, 'triangle', idx * 0.08, 0.1));
+    this.tone(1567.98, 0.42, 'sine', 0.48, 0.11);
   }
 };

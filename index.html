@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=1.4.1" />
+  <link rel="stylesheet" href="./styles.css?v=1.5.0" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
@@ -16,7 +16,7 @@
     <div class="brand">
       <div class="brand-icon">🫧</div>
       <div>
-        <h1><span>SEL 每天正向小扭蛋</span> <small id="versionBadge" style="font-size:0.72rem;color:#FF7B54;">v1.4.1</small></h1>
+        <h1><span>SEL 每天正向小扭蛋</span> <small id="versionBadge" style="font-size:0.72rem;color:#FF7B54;">v1.5.0</small></h1>
         <p>CASEL 社會情緒學習 × 班級互動佈告欄</p>
       </div>
     </div>
@@ -116,17 +116,57 @@
           </div>
 
           <div class="checkin-box">
-            <div class="mood-row">
-              <span style="font-size:0.84rem;font-weight:700;color:var(--text-muted);">此刻心情：</span>
-              <button class="mood-btn" data-mood="☀️ 充滿能量" type="button">☀️ 充滿能量</button>
-              <button class="mood-btn" data-mood="🌤️ 平靜安心" type="button">🌤️ 平靜安心</button>
-              <button class="mood-btn" data-mood="☁️ 有點疲憊" type="button">☁️ 有點疲憊</button>
-              <button class="mood-btn" data-mood="🌧️ 需要抱抱" type="button">🌧️ 需要抱抱</button>
+            <div class="share-mode-tabs">
+              <button class="share-tab active" data-share-tab="private" id="tabPrivateBtn" type="button">🔒 只留給自己（私人紀錄）</button>
+              <button class="share-tab" data-share-tab="public" id="tabPublicBtn" type="button">📌 分享到班級互動佈告欄</button>
             </div>
-            <div class="note-row">
-              <input class="note-input" id="reflectionInput" type="text" maxlength="140" placeholder="寫下行動感想或給自己的鼓勵…" />
-              <button class="btn-pill" id="saveNoteBtn" type="button">💾 儲存紀錄</button>
-              <button class="btn-pill primary" id="postToWallBtn" type="button">📌 貼上班級互動佈告欄</button>
+
+            <!-- 私人寫作區（預設） -->
+            <div id="privateNoteSection">
+              <div class="mood-row" style="margin-bottom:10px;">
+                <span style="font-size:0.84rem;font-weight:700;color:var(--text-muted);">此刻心情（僅自己可見）：</span>
+                <button class="mood-btn" data-mood="☀️ 充滿能量" type="button">☀️ 充滿能量</button>
+                <button class="mood-btn" data-mood="🌤️ 平靜安心" type="button">🌤️ 平靜安心</button>
+                <button class="mood-btn" data-mood="☁️ 有點疲憊" type="button">☁️ 有點疲憊</button>
+                <button class="mood-btn" data-mood="🌧️ 需要抱抱" type="button">🌧️ 需要抱抱</button>
+              </div>
+              <div class="note-row">
+                <input class="note-input" id="reflectionInput" type="text" maxlength="140" placeholder="寫下只有自己看得到的反思或給自己的話…" />
+                <button class="btn-pill primary" id="saveNoteBtn" type="button">💾 儲存紀錄</button>
+              </div>
+              <p id="saveStorageHint" style="font-size:0.78rem;color:#B45309;margin-top:6px;font-weight:700;">
+                ⚠️ 這次試玩不保留，登入後再記錄（重整頁面後會清空）
+              </p>
+            </div>
+
+            <!-- 班級公開分享區（預設不帶入心情，提供即時預覽與匿名選項） -->
+            <div id="publicShareSection" style="display:none;">
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+                <span style="font-size:0.84rem;font-weight:700;color:var(--text-muted);">挑選或寫下一句願意公開的微行動（不含個人心情）：</span>
+                <button class="btn-pill" id="fillMissionBtn" type="button" style="padding:4px 10px;font-size:0.76rem;">⚡ 帶入本次微行動</button>
+              </div>
+              <input class="note-input" id="publicShareInput" type="text" maxlength="140" placeholder="例：我今天決定試著對同學說一句感謝的話！" style="width:100%;margin-bottom:10px;" />
+
+              <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.84rem;font-weight:700;cursor:pointer;margin-bottom:10px;">
+                <input type="checkbox" id="anonymousShareCheck" style="width:auto;" />
+                👤 匿名張貼到佈告欄（同學只會看到「匿名小天使」，老師仍可保護管理）
+              </label>
+
+              <div class="share-preview-box">
+                <div style="font-size:0.76rem;font-weight:800;color:var(--text-muted);margin-bottom:6px;">👀 同學會看到的樣子（預覽）：</div>
+                <div class="wall-note" style="padding:12px 14px;box-shadow:none;">
+                  <div class="wall-quote" id="previewQuoteText"></div>
+                  <p class="wall-content" id="previewContentText" style="margin-top:6px;font-size:0.9rem;color:var(--text-muted);">（請輸入想分享的一句話…）</p>
+                  <div class="wall-footer" style="margin-top:6px;">
+                    <span id="previewAuthorText">✍️ 姓名</span>
+                    <span>🤍 0</span>
+                  </div>
+                </div>
+              </div>
+
+              <div style="display:flex;justify-content:flex-end;margin-top:10px;">
+                <button class="btn-pill primary" id="postToWallBtn" type="button">📌 確認張貼到班級互動佈告欄</button>
+              </div>
             </div>
           </div>
         </div>
@@ -429,12 +469,15 @@
     </div>
   </div>
 
+  <div class="jackpot-banner" id="jackpotBanner">
+    🌟 人品大爆發！獲得「再扭一次」驚喜機會！🌟
+  </div>
   <div class="toast" id="toast"></div>
 
-  <script src="./config.example.js?v=1.4.1"></script>
-  <script src="./config.js?v=1.4.1" onerror="/* optional */"></script>
-  <script src="./js/data.js?v=1.4.1"></script>
-  <script src="./js/audio.js?v=1.4.1"></script>
-  <script src="./js/app.js?v=1.4.1"></script>
+  <script src="./config.example.js?v=1.5.0"></script>
+  <script src="./config.js?v=1.5.0" onerror="/* optional */"></script>
+  <script src="./js/data.js?v=1.5.0"></script>
+  <script src="./js/audio.js?v=1.5.0"></script>
+  <script src="./js/app.js?v=1.5.0"></script>
 </body>
 </html>

@@ -12,6 +12,7 @@
   let isSpinning = false;
   let activeLog = null;
   let myLikedPostIds = new Set();
+  let bonusSpinsRemaining = 0;
 
   let appData = {
     siteSettings: {
@@ -308,6 +309,17 @@
       roleTag.style.display = 'none';
     }
 
+    const hintEl = document.getElementById('saveStorageHint');
+    if (hintEl) {
+      if (currentUser) {
+        hintEl.textContent = '☁️ 已登入雲端帳號，紀錄將永久保存（重整不會消失）';
+        hintEl.style.color = '#047857';
+      } else {
+        hintEl.textContent = '⚠️ 這次試玩不保留，登入後再記錄（重整頁面後會清空）';
+        hintEl.style.color = '#B45309';
+      }
+    }
+
     // 嚴格權限分頁控制
     teacherTab.style.display = isTeacherOrAdmin() ? 'inline-block' : 'none';
     superAdminTab.style.display = isSuperAdmin() ? 'inline-block' : 'none';
@@ -470,7 +482,12 @@
     document.getElementById('statToday').textContent = todayDaily ? '已領取 ✅' : '尚未抽取';
 
     const spinBtn = document.getElementById('spinBtn');
-    if (currentMode === 'daily' && todayDaily) {
+    spinBtn.classList.remove('jackpot');
+    if (currentMode === 'daily' && bonusSpinsRemaining > 0) {
+      spinBtn.textContent = `🌟 人品爆發！免費再扭一次 (${bonusSpinsRemaining})`;
+      spinBtn.classList.add('jackpot');
+      spinBtn.disabled = false;
+    } else if (currentMode === 'daily' && todayDaily) {
       spinBtn.textContent = '✅ 今日此機台扭蛋已領取';
       spinBtn.disabled = true;
     } else {
@@ -501,13 +518,30 @@
 
     document.querySelectorAll('.mood-btn').forEach(b => b.classList.toggle('selected', b.dataset.mood === log.mood));
     document.getElementById('reflectionInput').value = log.reflection || '';
+    setShareTab('private');
+    document.getElementById('publicShareInput').value = '';
+    document.getElementById('anonymousShareCheck').checked = false;
+    updateSharePreview();
+  }
+
+  function triggerJackpotEffect() {
+    window.SELAudio.playJackpot();
+    spawnConfetti('#F59E0B');
+    const banner = document.getElementById('jackpotBanner');
+    if (banner) {
+      banner.classList.add('show');
+      setTimeout(() => banner.classList.remove('show'), 3200);
+    }
   }
 
   async function spinGacha() {
     if (isSpinning) return;
     const today = getTodayStr();
     const machineLogs = appData.logs.filter(l => (l.machine_id || 'default_sel') === activeMachineId);
-    if (currentMode === 'daily' && machineLogs.some(l => l.draw_date === today && l.is_daily)) {
+    const alreadyDaily = machineLogs.some(l => l.draw_date === today && l.is_daily);
+    const isUsingBonus = currentMode === 'daily' && alreadyDaily && bonusSpinsRemaining > 0;
+
+    if (currentMode === 'daily' && alreadyDaily && bonusSpinsRemaining <= 0) {
       showToast('今日此扭蛋機已領取！可切換其他扭蛋機或自由模式');
       return;
     }
@@ -568,6 +602,14 @@
       appData.logs.unshift(newLog);
       saveDemoState();
       displayCard(newLog, picked);
+
+      if (isUsingBonus) {
+        bonusSpinsRemaining = Math.max(0, bonusSpinsRemaining - 1);
+      } else if (currentMode === 'daily' && Math.random() < 0.25) {
+        bonusSpinsRemaining += 1;
+        setTimeout(() => triggerJackpotEffect(), 550);
+      }
+
       renderDashboard();
       isSpinning = false;
     }, 680);
@@ -885,15 +927,51 @@
     showToast('已記錄此刻心情');
   }));
 
+  // 私人寫作 vs 班級公開分享切換與即時預覽
+  function setShareTab(tab) {
+    const isPublic = tab === 'public';
+    document.getElementById('tabPrivateBtn').classList.toggle('active', !isPublic);
+    document.getElementById('tabPublicBtn').classList.toggle('active', isPublic);
+    document.getElementById('privateNoteSection').style.display = isPublic ? 'none' : 'block';
+    document.getElementById('publicShareSection').style.display = isPublic ? 'block' : 'none';
+    if (isPublic) updateSharePreview();
+  }
+
+  function updateSharePreview() {
+    if (!activeLog) return;
+    const content = document.getElementById('publicShareInput').value.trim();
+    const isAnon = document.getElementById('anonymousShareCheck').checked;
+    const authorDisplay = isAnon ? '🎭 匿名小天使' : (currentUser ? currentUser.display_name : '我的班級姓名（需先登入）');
+
+    document.getElementById('previewQuoteText').textContent = activeLog.card.quote;
+    const previewContent = document.getElementById('previewContentText');
+    previewContent.textContent = content || '（請輸入或帶入一句願意公開的微行動…）';
+    previewContent.style.color = content ? 'var(--text-main)' : 'var(--text-muted)';
+    document.getElementById('previewAuthorText').textContent = `✍️ ${authorDisplay}`;
+  }
+
+  document.getElementById('tabPrivateBtn').addEventListener('click', () => setShareTab('private'));
+  document.getElementById('tabPublicBtn').addEventListener('click', () => setShareTab('public'));
+  document.getElementById('publicShareInput').addEventListener('input', updateSharePreview);
+  document.getElementById('anonymousShareCheck').addEventListener('change', updateSharePreview);
+  document.getElementById('fillMissionBtn').addEventListener('click', () => {
+    if (!activeLog) return;
+    document.getElementById('publicShareInput').value = `我今天想嘗試這個微行動：${activeLog.card.mission}`;
+    updateSharePreview();
+  });
+
   document.getElementById('saveNoteBtn').addEventListener('click', async () => {
     if (!activeLog) return;
+    if (!currentUser) {
+      showToast('這次試玩不保留紀錄，請先登入後再記錄！');
+      return;
+    }
     const note = document.getElementById('reflectionInput').value.trim();
     const target = appData.logs.find(l => l.id === activeLog.id);
     if (target) target.reflection = note;
     activeLog.reflection = note;
-    if (sb && currentUser) await sb.from('draw_logs').update({ reflection: note }).eq('id', activeLog.id);
-    saveDemoState();
-    showToast('個人打卡紀錄已儲存 💾');
+    if (sb) await sb.from('draw_logs').update({ reflection: note }).eq('id', activeLog.id);
+    showToast('已安全儲存至您的雲端個人紀錄 ☁️');
   });
 
   document.getElementById('postToWallBtn').addEventListener('click', async () => {
@@ -902,12 +980,16 @@
       return;
     }
     if (!activeLog) return;
-    const content = document.getElementById('reflectionInput').value.trim();
-    if (!content) { showToast('請先寫下一句回饋再貼上佈告欄喔！'); return; }
+    const content = document.getElementById('publicShareInput').value.trim();
+    if (!content) { showToast('請先輸入或帶入一句願意公開的微行動喔！'); return; }
+
+    const isAnon = document.getElementById('anonymousShareCheck').checked;
+    const authorDisplay = isAnon ? '🎭 匿名小天使' : currentUser.display_name;
 
     const postObj = {
       id: `wall_${Date.now()}`,
-      author_name: currentUser.display_name,
+      author_name: authorDisplay,
+      is_anonymous: isAnon,
       card_category: activeLog.card.category,
       card_quote: activeLog.card.quote,
       content,
@@ -921,6 +1003,7 @@
         class_id: currentUser.class_id,
         author_id: currentUser.id,
         author_name: postObj.author_name,
+        is_anonymous: isAnon,
         card_category: postObj.card_category,
         card_quote: postObj.card_quote,
         content
@@ -936,7 +1019,7 @@
     saveDemoState();
     window.SELAudio.playCheer();
     renderWall();
-    showToast('已貼上班級互動佈告欄！🎉');
+    showToast(isAnon ? '已匿名貼上班級互動佈告欄！🎭' : '已貼上班級互動佈告欄！🎉');
     switchTab('wall');
   });
 
