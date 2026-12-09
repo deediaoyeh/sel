@@ -571,3 +571,135 @@ th { background: var(--bg-cream); font-weight: 800; }
   opacity: 1;
   transform: translateX(-50%) translateY(0);
 }
+
+/* Settings Grid */
+.settings-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.settings-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  grid-column: span 2;
+}
+
+/* 完整 RWD 響應式設計 (平板與手機) */
+.table-wrap {
+  -webkit-overflow-scrolling: touch;
+}
+table {
+  min-width: 560px;
+}
+
+@media (max-width: 768px) {
+  .topbar {
+    padding: 14px 14px 8px;
+  }
+  .brand-icon {
+    width: 40px;
+    height: 40px;
+    font-size: 20px;
+  }
+  .brand h1 {
+    font-size: 1.12rem;
+  }
+  .brand p {
+    font-size: 0.75rem;
+  }
+  .toolbar {
+    width: 100%;
+    justify-content: flex-end;
+  }
+  .nav-tabs {
+    padding: 0 14px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .nav-tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .nav-tab {
+    white-space: nowrap;
+    flex-shrink: 0;
+    padding: 8px 14px;
+    font-size: 0.84rem;
+  }
+  .view-section {
+    padding: 0 14px;
+    margin-top: 12px;
+  }
+  .card-panel {
+    border-radius: 20px;
+    padding: 18px 14px;
+  }
+  .stats-strip {
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .stat-card {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+  .stat-val {
+    font-size: 1.02rem;
+  }
+  .quote-box {
+    font-size: 1.18rem;
+  }
+  .settings-grid {
+    grid-template-columns: 1fr;
+  }
+  .settings-actions {
+    grid-column: span 1;
+    justify-content: stretch;
+  }
+  .settings-actions .btn-pill {
+    width: 100%;
+    justify-content: center;
+  }
+  .wall-grid {
+    grid-template-columns: 1fr;
+  }
+  .share-mode-tabs {
+    grid-template-columns: 1fr;
+  }
+  .note-row {
+    flex-direction: column;
+  }
+  .note-row .btn-pill {
+    width: 100%;
+    justify-content: center;
+  }
+  input[type="text"],
+  input[type="email"],
+  input[type="password"],
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+  .modal {
+    padding: 18px 16px;
+    border-radius: 20px;
+  }
+  .jackpot-banner {
+    max-width: 92vw;
+    font-size: 0.92rem;
+    padding: 12px 18px;
+    text-align: center;
+  }
+}
+
+@media (max-width: 400px) {
+  .gacha-machine {
+    transform: scale(0.9);
+    transform-origin: top center;
+    margin-bottom: -24px;
+  }
+  .stats-strip {
+    grid-template-columns: 1fr 1fr;
+  }
+}

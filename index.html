@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=1.7.1" />
+  <link rel="stylesheet" href="./styles.css?v=1.7.2" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
@@ -16,7 +16,7 @@
     <div class="brand">
       <div class="brand-icon">🫧</div>
       <div>
-        <h1><span>SEL 每天正向小扭蛋</span> <small id="versionBadge" style="font-size:0.72rem;color:#FF7B54;">v1.7.1</small></h1>
+        <h1><span>SEL 每天正向小扭蛋</span> <small id="versionBadge" style="font-size:0.72rem;color:#FF7B54;">v1.7.2</small></h1>
         <p>CASEL 社會情緒學習 × 班級互動佈告欄</p>
       </div>
     </div>
@@ -281,7 +281,7 @@
             <p style="font-size:0.84rem;color:var(--text-muted);">調整全站顯示名稱與功能開關，儲存後即時套用至所有師生端。</p>
           </div>
         </div>
-        <form id="siteSettingsForm" style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+        <form id="siteSettingsForm" class="settings-grid">
           <div class="form-group" style="display:flex;align-items:center;gap:8px;">
             <input type="checkbox" id="cfgAllowTeacherSignup" style="width:auto;" />
             <label for="cfgAllowTeacherSignup" style="margin:0;">開放前台自行註冊教師帳號</label>
@@ -302,7 +302,7 @@
             <input type="checkbox" id="cfgAllowTeacherStudents" style="width:auto;" />
             <label for="cfgAllowTeacherStudents" style="margin:0;">允許教師自行匯入開設學生帳號</label>
           </div>
-          <div style="display:flex;justify-content:flex-end;align-items:center;grid-column:span 2;">
+          <div class="settings-actions">
             <button class="btn-pill primary" type="submit">💾 儲存全站系統設定</button>
           </div>
         </form>
@@ -520,10 +520,10 @@
   </div>
   <div class="toast" id="toast"></div>
 
-  <script src="./config.example.js?v=1.7.1"></script>
-  <script src="./config.js?v=1.7.1" onerror="/* optional */"></script>
-  <script src="./js/data.js?v=1.7.1"></script>
-  <script src="./js/audio.js?v=1.7.1"></script>
-  <script src="./js/app.js?v=1.7.1"></script>
+  <script src="./config.example.js?v=1.7.2"></script>
+  <script src="./config.js?v=1.7.2" onerror="/* optional */"></script>
+  <script src="./js/data.js?v=1.7.2"></script>
+  <script src="./js/audio.js?v=1.7.2"></script>
+  <script src="./js/app.js?v=1.7.2"></script>
 </body>
 </html>
