@@ -195,15 +195,23 @@
 
   async function loadSiteSettingsFromCloud() {
     if (!sb) return;
-    const [settingsRes, catsRes] = await Promise.all([
+    const [settingsRes, catsRes, publicMachinesRes, approvedCardsRes] = await Promise.all([
       sb.from('site_settings').select('*').eq('id', 1).maybeSingle(),
-      sb.from('gacha_categories').select('*').order('sort_order', { ascending: true })
+      sb.from('gacha_categories').select('*').order('sort_order', { ascending: true }),
+      sb.from('gacha_machines').select('*').eq('is_active', true).eq('is_public', true).order('created_at', { ascending: true }),
+      sb.from('gacha_cards').select('*').eq('status', 'approved').order('created_at', { ascending: false })
     ]);
     if (settingsRes.data) {
       appData.siteSettings = { ...appData.siteSettings, ...settingsRes.data };
     }
     if (catsRes.data && catsRes.data.length > 0) {
       appData.categories = catsRes.data;
+    }
+    if (publicMachinesRes.data && publicMachinesRes.data.length > 0) {
+      appData.machines = publicMachinesRes.data;
+    }
+    if (approvedCardsRes.data && approvedCardsRes.data.length > 0) {
+      appData.cards = approvedCardsRes.data.map(c => ({ ...c, machine_id: c.machine_id || 'default_sel' }));
     }
     applySiteSettings();
   }
@@ -1281,10 +1289,13 @@
     if (sb) await sb.auth.signOut();
     currentUser = null;
     appData.logs = [];
+    myLikedPostIds = new Set();
+    bonusSpinsRemaining = 0;
     activeLog = null;
     document.getElementById('emptyState').style.display = 'block';
     document.getElementById('activeCardView').style.display = 'none';
     switchTab('gacha');
+    await loadSiteSettingsFromCloud();
     updateRoleUI();
     showToast('已安全登出帳號 👋');
   });
