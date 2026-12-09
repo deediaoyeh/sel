@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=1.5.0" />
+  <link rel="stylesheet" href="./styles.css?v=1.6.0" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
@@ -16,7 +16,7 @@
     <div class="brand">
       <div class="brand-icon">🫧</div>
       <div>
-        <h1><span>SEL 每天正向小扭蛋</span> <small id="versionBadge" style="font-size:0.72rem;color:#FF7B54;">v1.5.0</small></h1>
+        <h1><span>SEL 每天正向小扭蛋</span> <small id="versionBadge" style="font-size:0.72rem;color:#FF7B54;">v1.6.0</small></h1>
         <p>CASEL 社會情緒學習 × 班級互動佈告欄</p>
       </div>
     </div>
@@ -87,11 +87,6 @@
 
         <div class="filter-row" id="categoryFilter">
           <button class="cat-chip active" data-cat="all" type="button">全部向度</button>
-          <button class="cat-chip" data-cat="self_awareness" type="button">💛 自我覺察</button>
-          <button class="cat-chip" data-cat="self_management" type="button">💙 自我管理</button>
-          <button class="cat-chip" data-cat="social_awareness" type="button">💗 社會覺察</button>
-          <button class="cat-chip" data-cat="relationship" type="button">💚 人際關係</button>
-          <button class="cat-chip" data-cat="decision" type="button">💜 負責任決定</button>
         </div>
       </div>
 
@@ -111,7 +106,7 @@
             <div class="quote-box" id="cardQuote"></div>
             <div class="action-blocks">
               <div class="mini-panel"><h4>⚡ 今日 1 分鐘微行動</h4><p id="cardMission"></p></div>
-              <div class="mini-panel"><h4>🪞 靜心小提問</h4><p id="cardQuestion"></p></div>
+              <div class="mini-panel"><h4>🪞 小提問</h4><p id="cardQuestion"></p></div>
             </div>
           </div>
 
@@ -225,6 +220,22 @@
           <table>
             <thead><tr><th>座號</th><th>姓名</th><th>登入帳號</th><th>狀態</th></tr></thead>
             <tbody id="studentTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card-panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <div>
+            <h3>🏷️ 核心向度管理（可自行添加／調整）</h3>
+            <p style="font-size:0.84rem;color:var(--text-muted);">老師可依不同主題扭蛋機需求，新增或調整向度名稱、圖示與代表色。</p>
+          </div>
+          <button class="btn-pill primary" id="openNewCategoryBtn" type="button">➕ 新增核心向度</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>代碼</th><th>圖示與向度名稱</th><th>代表色</th><th>操作</th></tr></thead>
+            <tbody id="categoriesTableBody"></tbody>
           </table>
         </div>
       </div>
@@ -437,22 +448,16 @@
   <!-- Modal: 新增/編輯單筆扭蛋 -->
   <div class="modal-backdrop" id="cardModal">
     <div class="modal">
-      <h3 style="margin-bottom:12px;">➕ 新增 / 編輯 SEL 扭蛋</h3>
+      <h3 style="margin-bottom:12px;">➕ 新增 / 編輯 扭蛋</h3>
       <form id="cardForm">
         <input type="hidden" id="editCardId" />
         <div class="form-group">
-          <label>SEL 核心向度</label>
-          <select id="editCardCat">
-            <option value="self_awareness">💛 自我覺察</option>
-            <option value="self_management">💙 自我管理</option>
-            <option value="social_awareness">💗 社會覺察</option>
-            <option value="relationship">💚 人際關係</option>
-            <option value="decision">💜 負責任決定</option>
-          </select>
+          <label>核心向度</label>
+          <select id="editCardCat"></select>
         </div>
         <div class="form-group"><label>正向金句</label><input type="text" id="editCardQuote" required /></div>
         <div class="form-group"><label>1 分鐘微行動</label><input type="text" id="editCardMission" required /></div>
-        <div class="form-group"><label>靜心小提問</label><input type="text" id="editCardQuestion" required /></div>
+        <div class="form-group"><label>小提問</label><input type="text" id="editCardQuestion" required /></div>
         <div class="form-group">
           <label>審核狀態</label>
           <select id="editCardStatus">
@@ -469,15 +474,52 @@
     </div>
   </div>
 
+  <!-- Modal: 新增/調整核心向度 -->
+  <div class="modal-backdrop" id="categoryModal">
+    <div class="modal">
+      <h3 style="margin-bottom:12px;">🏷️ 新增 / 調整 核心向度</h3>
+      <form id="categoryForm">
+        <input type="hidden" id="editCatIsNew" value="1" />
+        <div class="form-group">
+          <label>向度代碼（英文或數字，建立後不可改）</label>
+          <input type="text" id="editCatId" required placeholder="例：vocab_daily 或 class_bonus" />
+        </div>
+        <div class="form-group">
+          <label>向度名稱</label>
+          <input type="text" id="editCatLabel" required placeholder="例：每日單字、品格實踐" />
+        </div>
+        <div class="form-group">
+          <label>代表圖示 (Emoji)</label>
+          <input type="text" id="editCatEmoji" required value="✨" maxlength="4" />
+        </div>
+        <div class="form-group">
+          <label>代表色</label>
+          <select id="editCatColor">
+            <option value="#F59E0B|#FEF3C7">💛 暖陽黃</option>
+            <option value="#3B82F6|#DBEAFE">💙 靜謐藍</option>
+            <option value="#EC4899|#FCE7F3">💗 溫柔粉</option>
+            <option value="#10B981|#D1FAE5">💚 療癒綠</option>
+            <option value="#8B5CF6|#EDE9FE">💜 勇氣紫</option>
+            <option value="#FF7B54|#FFF1EB">🧡 活力橘</option>
+          </select>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;">
+          <button class="btn-pill" type="button" onclick="closeModal('categoryModal')">取消</button>
+          <button class="btn-pill primary" type="submit">儲存向度</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <div class="jackpot-banner" id="jackpotBanner">
     🌟 人品大爆發！獲得「再扭一次」驚喜機會！🌟
   </div>
   <div class="toast" id="toast"></div>
 
-  <script src="./config.example.js?v=1.5.0"></script>
-  <script src="./config.js?v=1.5.0" onerror="/* optional */"></script>
-  <script src="./js/data.js?v=1.5.0"></script>
-  <script src="./js/audio.js?v=1.5.0"></script>
-  <script src="./js/app.js?v=1.5.0"></script>
+  <script src="./config.example.js?v=1.6.0"></script>
+  <script src="./config.js?v=1.6.0" onerror="/* optional */"></script>
+  <script src="./js/data.js?v=1.6.0"></script>
+  <script src="./js/audio.js?v=1.6.0"></script>
+  <script src="./js/app.js?v=1.6.0"></script>
 </body>
 </html>

@@ -34,6 +34,9 @@
         is_active: true
       }
     ],
+    categories: Object.entries(window.SEL_CATEGORIES).map(([id, m], idx) => ({
+      id, label: m.label, emoji: m.emoji, color: m.color, bg: m.bg, sort_order: idx + 1
+    })),
     cards: window.DEFAULT_SEL_CARDS.map(c => ({ ...c, machine_id: 'default_sel' })),
     logs: [],
     wall: [
@@ -192,9 +195,15 @@
 
   async function loadSiteSettingsFromCloud() {
     if (!sb) return;
-    const { data } = await sb.from('site_settings').select('*').eq('id', 1).maybeSingle();
-    if (data) {
-      appData.siteSettings = { ...appData.siteSettings, ...data };
+    const [settingsRes, catsRes] = await Promise.all([
+      sb.from('site_settings').select('*').eq('id', 1).maybeSingle(),
+      sb.from('gacha_categories').select('*').order('sort_order', { ascending: true })
+    ]);
+    if (settingsRes.data) {
+      appData.siteSettings = { ...appData.siteSettings, ...settingsRes.data };
+    }
+    if (catsRes.data && catsRes.data.length > 0) {
+      appData.categories = catsRes.data;
     }
     applySiteSettings();
   }
@@ -338,10 +347,58 @@
     if (isSuperAdmin()) renderSuperAdminTable();
   }
 
+  function getCategoryMeta(catId) {
+    return appData.categories.find(c => c.id === catId) || appData.categories[0] || {
+      id: catId, label: catId, emoji: '✨', color: '#FF7B54', bg: '#FFF1EB'
+    };
+  }
+
+  function renderCategoryUI() {
+    // 1. 前台向度篩選列
+    const filterEl = document.getElementById('categoryFilter');
+    if (filterEl) {
+      filterEl.innerHTML = `<button class="cat-chip ${selectedCat === 'all' ? 'active' : ''}" data-cat="all" type="button">全部向度</button>` +
+        appData.categories.map(c =>
+          `<button class="cat-chip ${selectedCat === c.id ? 'active' : ''}" data-cat="${escapeHtml(c.id)}" type="button">${escapeHtml(c.emoji)} ${escapeHtml(c.label)}</button>`
+        ).join('');
+      filterEl.querySelectorAll('.cat-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectedCat = btn.dataset.cat;
+          renderCategoryUI();
+        });
+      });
+    }
+
+    // 2. 扭蛋新增/編輯表單的向度下拉選單
+    const selectEl = document.getElementById('editCardCat');
+    if (selectEl) {
+      const curVal = selectEl.value;
+      selectEl.innerHTML = appData.categories.map(c =>
+        `<option value="${escapeHtml(c.id)}">${escapeHtml(c.emoji)} ${escapeHtml(c.label)}</option>`
+      ).join('');
+      if (curVal && appData.categories.some(c => c.id === curVal)) selectEl.value = curVal;
+    }
+
+    // 3. 教師後台核心向度管理列表
+    const tbody = document.getElementById('categoriesTableBody');
+    if (tbody) {
+      tbody.innerHTML = appData.categories.map(c => `
+        <tr>
+          <td><code>${escapeHtml(c.id)}</code></td>
+          <td>${escapeHtml(c.emoji)} <strong>${escapeHtml(c.label)}</strong></td>
+          <td><span style="display:inline-block;padding:2px 10px;border-radius:999px;background:${c.bg};color:${c.color};font-weight:800;font-size:0.76rem;">${escapeHtml(c.color)}</span></td>
+          <td style="white-space:nowrap;">
+            <button class="btn-pill" onclick="window.__editCategory('${escapeHtml(c.id)}')" style="padding:3px 9px;font-size:0.75rem;">✏️ 調整</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+  }
+
   // 扭蛋機視覺與抽蛋
   function renderDomeBalls() {
     const container = document.getElementById('domeBalls');
-    const colors = Object.values(window.SEL_CATEGORIES).map(c => c.color);
+    const colors = appData.categories.map(c => c.color);
     const pos = [
       { x: 18, y: 142, r: -15 }, { x: 64, y: 148, r: 22 }, { x: 112, y: 146, r: -8 }, { x: 158, y: 142, r: 18 },
       { x: 35, y: 104, r: 10 }, { x: 86, y: 108, r: -25 }, { x: 136, y: 105, r: 14 }, { x: 168, y: 110, r: -12 },
@@ -471,6 +528,7 @@
 
   function renderDashboard() {
     renderMachineSelector();
+    renderCategoryUI();
     const machineCards = appData.cards.filter(c => (c.machine_id || 'default_sel') === activeMachineId && c.status === 'approved');
     const machineLogs = appData.logs.filter(l => (l.machine_id || 'default_sel') === activeMachineId);
     const uniqueCollected = new Set(machineLogs.map(l => l.card_id));
@@ -498,7 +556,7 @@
 
   function displayCard(log, card) {
     activeLog = { ...log, card };
-    const meta = window.SEL_CATEGORIES[card.category];
+    const meta = getCategoryMeta(card.category);
     const activeView = document.getElementById('activeCardView');
     document.getElementById('emptyState').style.display = 'none';
     activeView.style.display = 'block';
@@ -557,7 +615,7 @@
     const uncollected = pool.filter(c => !collected.has(c.id));
     const targetPool = uncollected.length ? uncollected : pool;
     const picked = targetPool[Math.floor(Math.random() * targetPool.length)];
-    const meta = window.SEL_CATEGORIES[picked.category] || window.SEL_CATEGORIES.self_awareness;
+    const meta = getCategoryMeta(picked.category);
 
     isSpinning = true;
     const machine = document.getElementById('gachaMachine');
@@ -639,7 +697,7 @@
     }
 
     grid.innerHTML = visiblePosts.map(p => {
-      const meta = window.SEL_CATEGORIES[p.card_category] || window.SEL_CATEGORIES.self_awareness;
+      const meta = getCategoryMeta(p.card_category);
       const liked = myLikedPostIds.has(p.id);
       return `
         <div class="wall-note ${p.is_hidden ? 'is-hidden' : ''}">
@@ -747,7 +805,7 @@
 
     const filteredCards = appData.cards.filter(c => (c.machine_id || 'default_sel') === adminTargetMachineId);
     document.getElementById('cardsTableBody').innerHTML = filteredCards.length ? filteredCards.map(c => {
-      const meta = window.SEL_CATEGORIES[c.category] || window.SEL_CATEGORIES.self_awareness;
+      const meta = getCategoryMeta(c.category);
       return `
         <tr>
           <td><code>${escapeHtml(c.id)}</code></td>
@@ -1375,13 +1433,13 @@
     const file = e.target.files[0];
     if (!file) return;
     parseSpreadsheetFile(file, async (rows) => {
-      const validCats = Object.keys(window.SEL_CATEGORIES);
+      const validCats = appData.categories.map(c => c.id);
       const formatted = rows
         .filter(r => r.quote && r.mission)
         .map((r, i) => ({
           id: String(r.id || `csv_${Date.now()}_${i}`),
           machine_id: adminTargetMachineId,
-          category: validCats.includes(r.category) ? r.category : 'self_awareness',
+          category: validCats.includes(r.category) ? r.category : (validCats[0] || 'self_awareness'),
           quote: String(r.quote).trim(),
           mission: String(r.mission).trim(),
           question: String(r.question || '今天有什麼新發現？').trim(),
@@ -1432,7 +1490,71 @@
     showToast('扭蛋題目已儲存');
   });
 
+  // 核心向度新增與調整
+  document.getElementById('openNewCategoryBtn').addEventListener('click', () => {
+    document.getElementById('categoryForm').reset();
+    document.getElementById('editCatIsNew').value = '1';
+    document.getElementById('editCatId').disabled = false;
+    document.getElementById('categoryModal').classList.add('open');
+  });
+
+  window.__editCategory = (catId) => {
+    const c = appData.categories.find(x => x.id === catId);
+    if (!c) return;
+    document.getElementById('editCatIsNew').value = '0';
+    document.getElementById('editCatId').value = c.id;
+    document.getElementById('editCatId').disabled = true;
+    document.getElementById('editCatLabel').value = c.label;
+    document.getElementById('editCatEmoji').value = c.emoji;
+    const colorPair = `${c.color}|${c.bg}`;
+    const sel = document.getElementById('editCatColor');
+    if ([...sel.options].some(o => o.value === colorPair)) sel.value = colorPair;
+    document.getElementById('categoryModal').classList.add('open');
+  };
+
+  document.getElementById('categoryForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const isNew = document.getElementById('editCatIsNew').value === '1';
+    const id = document.getElementById('editCatId').value.trim().toLowerCase().replace(/[^a-z0-9_]/g, '_');
+    const label = document.getElementById('editCatLabel').value.trim();
+    const emoji = document.getElementById('editCatEmoji').value.trim() || '✨';
+    const [color, bg] = document.getElementById('editCatColor').value.split('|');
+
+    if (!id || !label) { showToast('請填寫有效的向度代碼與名稱'); return; }
+    if (isNew && appData.categories.some(c => c.id === id)) {
+      showToast('此向度代碼已存在，請改用其他代碼');
+      return;
+    }
+
+    const existing = appData.categories.find(c => c.id === id);
+    const catObj = {
+      id,
+      label,
+      emoji,
+      color,
+      bg,
+      sort_order: existing ? existing.sort_order : appData.categories.length + 1
+    };
+
+    if (sb && currentUser) {
+      const { error } = await sb.from('gacha_categories').upsert(catObj);
+      if (error) { showToast(`儲存向度失敗：${error.message}`); return; }
+    }
+
+    const idx = appData.categories.findIndex(c => c.id === id);
+    if (idx >= 0) appData.categories[idx] = catObj;
+    else appData.categories.push(catObj);
+
+    saveDemoState();
+    window.closeModal('categoryModal');
+    renderCategoryUI();
+    renderTeacherTables();
+    renderDomeBalls();
+    showToast(`核心向度「${emoji} ${label}」已儲存！`);
+  });
+
   // 啟動
   renderDomeBalls();
+  renderCategoryUI();
   initCloud();
 })();
