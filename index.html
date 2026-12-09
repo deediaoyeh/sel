@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=1.6.0" />
+  <link rel="stylesheet" href="./styles.css?v=1.7.0" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
@@ -16,7 +16,7 @@
     <div class="brand">
       <div class="brand-icon">🫧</div>
       <div>
-        <h1><span>SEL 每天正向小扭蛋</span> <small id="versionBadge" style="font-size:0.72rem;color:#FF7B54;">v1.6.0</small></h1>
+        <h1><span>SEL 每天正向小扭蛋</span> <small id="versionBadge" style="font-size:0.72rem;color:#FF7B54;">v1.7.0</small></h1>
         <p>CASEL 社會情緒學習 × 班級互動佈告欄</p>
       </div>
     </div>
@@ -227,10 +227,14 @@
       <div class="card-panel">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
           <div>
-            <h3>🏷️ 核心向度管理（可自行添加／調整）</h3>
-            <p style="font-size:0.84rem;color:var(--text-muted);">老師可依不同主題扭蛋機需求，新增或調整向度名稱、圖示與代表色。</p>
+            <h3>🏷️ 核心向度管理：<span id="catTargetMachineName" style="color:#FF7B54;">SEL 每天正向小扭蛋</span></h3>
+            <p style="font-size:0.84rem;color:var(--text-muted);">此處設定僅套用於目前選取的扭蛋機，改名或新增皆不會影響其他機台。</p>
           </div>
-          <button class="btn-pill primary" id="openNewCategoryBtn" type="button">➕ 新增核心向度</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <select id="catMachineSelect" class="btn-pill" style="padding:6px 12px;"></select>
+            <button class="btn-pill" id="importDefaultCatsBtn" type="button">📋 匯入 SEL 五大向度</button>
+            <button class="btn-pill primary" id="openNewCategoryBtn" type="button">➕ 新增此機台向度</button>
+          </div>
         </div>
         <div class="table-wrap">
           <table>
@@ -516,10 +520,10 @@
   </div>
   <div class="toast" id="toast"></div>
 
-  <script src="./config.example.js?v=1.6.0"></script>
-  <script src="./config.js?v=1.6.0" onerror="/* optional */"></script>
-  <script src="./js/data.js?v=1.6.0"></script>
-  <script src="./js/audio.js?v=1.6.0"></script>
-  <script src="./js/app.js?v=1.6.0"></script>
+  <script src="./config.example.js?v=1.7.0"></script>
+  <script src="./config.js?v=1.7.0" onerror="/* optional */"></script>
+  <script src="./js/data.js?v=1.7.0"></script>
+  <script src="./js/audio.js?v=1.7.0"></script>
+  <script src="./js/app.js?v=1.7.0"></script>
 </body>
 </html>

@@ -35,7 +35,7 @@
       }
     ],
     categories: Object.entries(window.SEL_CATEGORIES).map(([id, m], idx) => ({
-      id, label: m.label, emoji: m.emoji, color: m.color, bg: m.bg, sort_order: idx + 1
+      id, machine_id: 'default_sel', label: m.label, emoji: m.emoji, color: m.color, bg: m.bg, sort_order: idx + 1
     })),
     cards: window.DEFAULT_SEL_CARDS.map(c => ({ ...c, machine_id: 'default_sel' })),
     logs: [],
@@ -347,6 +347,10 @@
     if (isSuperAdmin()) renderSuperAdminTable();
   }
 
+  function getMachineCategories(machineId) {
+    return appData.categories.filter(c => (c.machine_id || 'default_sel') === (machineId || 'default_sel'));
+  }
+
   function getCategoryMeta(catId) {
     return appData.categories.find(c => c.id === catId) || appData.categories[0] || {
       id: catId, label: catId, emoji: '✨', color: '#FF7B54', bg: '#FFF1EB'
@@ -354,11 +358,15 @@
   }
 
   function renderCategoryUI() {
-    // 1. 前台向度篩選列
+    // 1. 前台向度篩選列（僅顯示目前選取機台的專屬向度）
+    const activeCats = getMachineCategories(activeMachineId);
+    if (selectedCat !== 'all' && !activeCats.some(c => c.id === selectedCat)) {
+      selectedCat = 'all';
+    }
     const filterEl = document.getElementById('categoryFilter');
     if (filterEl) {
       filterEl.innerHTML = `<button class="cat-chip ${selectedCat === 'all' ? 'active' : ''}" data-cat="all" type="button">全部向度</button>` +
-        appData.categories.map(c =>
+        activeCats.map(c =>
           `<button class="cat-chip ${selectedCat === c.id ? 'active' : ''}" data-cat="${escapeHtml(c.id)}" type="button">${escapeHtml(c.emoji)} ${escapeHtml(c.label)}</button>`
         ).join('');
       filterEl.querySelectorAll('.cat-chip').forEach(btn => {
@@ -369,29 +377,31 @@
       });
     }
 
-    // 2. 扭蛋新增/編輯表單的向度下拉選單
+    // 2. 扭蛋新增/編輯表單的向度下拉選單（僅顯示目前後台編輯機台的向度）
+    const adminCats = getMachineCategories(adminTargetMachineId);
     const selectEl = document.getElementById('editCardCat');
     if (selectEl) {
       const curVal = selectEl.value;
-      selectEl.innerHTML = appData.categories.map(c =>
-        `<option value="${escapeHtml(c.id)}">${escapeHtml(c.emoji)} ${escapeHtml(c.label)}</option>`
-      ).join('');
-      if (curVal && appData.categories.some(c => c.id === curVal)) selectEl.value = curVal;
+      selectEl.innerHTML = adminCats.length
+        ? adminCats.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.emoji)} ${escapeHtml(c.label)}</option>`).join('')
+        : `<option value="general">✨ 一般主題（尚未設定此機台專屬向度）</option>`;
+      if (curVal && adminCats.some(c => c.id === curVal)) selectEl.value = curVal;
     }
 
-    // 3. 教師後台核心向度管理列表
+    // 3. 教師後台核心向度管理列表（僅顯示目前後台編輯機台的向度）
     const tbody = document.getElementById('categoriesTableBody');
     if (tbody) {
-      tbody.innerHTML = appData.categories.map(c => `
+      tbody.innerHTML = adminCats.length ? adminCats.map(c => `
         <tr>
           <td><code>${escapeHtml(c.id)}</code></td>
           <td>${escapeHtml(c.emoji)} <strong>${escapeHtml(c.label)}</strong></td>
           <td><span style="display:inline-block;padding:2px 10px;border-radius:999px;background:${c.bg};color:${c.color};font-weight:800;font-size:0.76rem;">${escapeHtml(c.color)}</span></td>
-          <td style="white-space:nowrap;">
+          <td style="white-space:nowrap;display:flex;gap:6px;">
             <button class="btn-pill" onclick="window.__editCategory('${escapeHtml(c.id)}')" style="padding:3px 9px;font-size:0.75rem;">✏️ 調整</button>
+            <button class="btn-pill danger" onclick="window.__deleteCategory('${escapeHtml(c.id)}')" style="padding:3px 9px;font-size:0.75rem;">🗑️</button>
           </td>
         </tr>
-      `).join('');
+      `).join('') : `<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:14px;">此扭蛋機尚未設定專屬向度，可點擊右上方「➕ 新增此機台向度」或「📋 匯入 SEL 五大向度」。</td></tr>`;
     }
   }
 
@@ -788,11 +798,19 @@
     `).join('');
 
     const selectEl = document.getElementById('adminMachineSelect');
-    selectEl.innerHTML = appData.machines.map(m =>
+    const catSelectEl = document.getElementById('catMachineSelect');
+    const machineOptionsHtml = appData.machines.map(m =>
       `<option value="${m.id}" ${m.id === adminTargetMachineId ? 'selected' : ''}>${escapeHtml(m.title)}</option>`
     ).join('');
+    selectEl.innerHTML = machineOptionsHtml;
+    if (catSelectEl) catSelectEl.innerHTML = machineOptionsHtml;
+
     const targetM = appData.machines.find(m => m.id === adminTargetMachineId);
-    document.getElementById('adminTargetMachineName').textContent = targetM ? targetM.title : 'SEL 每天正向小扭蛋';
+    const targetTitle = targetM ? targetM.title : 'SEL 每天正向小扭蛋';
+    document.getElementById('adminTargetMachineName').textContent = targetTitle;
+    const catTitleEl = document.getElementById('catTargetMachineName');
+    if (catTitleEl) catTitleEl.textContent = targetTitle;
+    renderCategoryUI();
 
     document.getElementById('studentTableBody').innerHTML = appData.students.map(s => `
       <tr>
@@ -1490,7 +1508,38 @@
     showToast('扭蛋題目已儲存');
   });
 
-  // 核心向度新增與調整
+  // 核心向度新增與調整（綁定至目前選取的扭蛋機 adminTargetMachineId）
+  document.getElementById('catMachineSelect')?.addEventListener('change', (e) => {
+    adminTargetMachineId = e.target.value;
+    renderTeacherTables();
+  });
+
+  document.getElementById('importDefaultCatsBtn')?.addEventListener('click', async () => {
+    const existingLabels = new Set(getMachineCategories(adminTargetMachineId).map(c => c.label));
+    const defaults = Object.entries(window.SEL_CATEGORIES).map(([k, m], idx) => ({
+      id: adminTargetMachineId === 'default_sel' ? k : `${adminTargetMachineId}_${k}`,
+      machine_id: adminTargetMachineId,
+      label: m.label,
+      emoji: m.emoji,
+      color: m.color,
+      bg: m.bg,
+      sort_order: idx + 1
+    })).filter(c => !existingLabels.has(c.label));
+
+    if (!defaults.length) {
+      showToast('此扭蛋機已包含預設五大向度');
+      return;
+    }
+    if (sb && currentUser) {
+      const { error } = await sb.from('gacha_categories').upsert(defaults);
+      if (error) { showToast(`匯入失敗：${error.message}`); return; }
+    }
+    defaults.forEach(c => appData.categories.push(c));
+    saveDemoState();
+    renderCategoryUI();
+    showToast(`已匯入 ${defaults.length} 個預設向度至此扭蛋機`);
+  });
+
   document.getElementById('openNewCategoryBtn').addEventListener('click', () => {
     document.getElementById('categoryForm').reset();
     document.getElementById('editCatIsNew').value = '1';
@@ -1512,28 +1561,46 @@
     document.getElementById('categoryModal').classList.add('open');
   };
 
+  window.__deleteCategory = async (catId) => {
+    const c = appData.categories.find(x => x.id === catId);
+    if (!c) return;
+    if (!confirm(`確定要從此扭蛋機移除向度「${c.label}」嗎？`)) return;
+    if (sb && currentUser) {
+      const { error } = await sb.from('gacha_categories').delete().eq('id', catId);
+      if (error) { showToast(`刪除失敗：${error.message}`); return; }
+    }
+    appData.categories = appData.categories.filter(x => x.id !== catId);
+    saveDemoState();
+    renderCategoryUI();
+    showToast(`已移除向度「${c.label}」`);
+  };
+
   document.getElementById('categoryForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const isNew = document.getElementById('editCatIsNew').value === '1';
-    const id = document.getElementById('editCatId').value.trim().toLowerCase().replace(/[^a-z0-9_]/g, '_');
+    const rawId = document.getElementById('editCatId').value.trim().toLowerCase().replace(/[^a-z0-9_]/g, '_');
+    const id = isNew
+      ? (adminTargetMachineId === 'default_sel' ? rawId : `${adminTargetMachineId}_${rawId}`)
+      : document.getElementById('editCatId').value.trim();
     const label = document.getElementById('editCatLabel').value.trim();
     const emoji = document.getElementById('editCatEmoji').value.trim() || '✨';
     const [color, bg] = document.getElementById('editCatColor').value.split('|');
 
-    if (!id || !label) { showToast('請填寫有效的向度代碼與名稱'); return; }
+    if (!rawId || !label) { showToast('請填寫有效的向度代碼與名稱'); return; }
     if (isNew && appData.categories.some(c => c.id === id)) {
-      showToast('此向度代碼已存在，請改用其他代碼');
+      showToast('此向度代碼已存在於此機台，請改用其他代碼');
       return;
     }
 
     const existing = appData.categories.find(c => c.id === id);
     const catObj = {
       id,
+      machine_id: existing?.machine_id || adminTargetMachineId,
       label,
       emoji,
       color,
       bg,
-      sort_order: existing ? existing.sort_order : appData.categories.length + 1
+      sort_order: existing ? existing.sort_order : getMachineCategories(adminTargetMachineId).length + 1
     };
 
     if (sb && currentUser) {
@@ -1550,7 +1617,7 @@
     renderCategoryUI();
     renderTeacherTables();
     renderDomeBalls();
-    showToast(`核心向度「${emoji} ${label}」已儲存！`);
+    showToast(`已儲存專屬向度「${emoji} ${label}」！`);
   });
 
   // 啟動
